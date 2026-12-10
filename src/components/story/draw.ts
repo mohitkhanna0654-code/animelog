@@ -233,7 +233,7 @@ async function drawNow(c: C, d: StoryData, f: Fonts) {
       c.fillStyle = "rgba(255,255,255,.25)";
       c.fill();
       rr(c, 90, y + 30, Math.max(14, ((W - 180) * Math.min(d.episode, d.episodes)) / d.episodes), 14, 7);
-      c.fillStyle = "#ffb8dc";
+      c.fillStyle = "#7b5cff";
       c.fill();
     }
     y += 110;
@@ -251,49 +251,42 @@ async function drawNow(c: C, d: StoryData, f: Fonts) {
 async function drawFinished(c: C, d: StoryData, f: Fonts) {
   const a = d.anime!;
   const img = await loadImg(a.cover);
-  const g = c.createLinearGradient(0, 0, W * 0.4, H);
-  g.addColorStop(0, "#ffe3f1");
-  g.addColorStop(0.6, "#ffd0e7");
-  g.addColorStop(1, "#ffc0de");
-  c.fillStyle = g;
+  c.fillStyle = "#7b5cff";
   c.fillRect(0, 0, W, H);
   progressBars(c);
   poster(c, img, a.title, 280, 120, 520, 780, 4, 22, f);
   let y = 1040;
-  text(c, "JUST FINISHED", 90, y, `500 32px ${f.m}`, "#c2407f", "left", 6);
+  text(c, "JUST FINISHED", 90, y, `500 32px ${f.m}`, "#ffffffcc", "left", 6);
   y += 100;
   c.font = `800 96px ${f.d}`;
   wrap(c, a.title, W - 180, 2).forEach((l) => {
-    text(c, l, 90, y, `800 96px ${f.d}`, "#2a1820");
+    text(c, l, 90, y, `800 96px ${f.d}`, "#fff");
     y += 96;
   });
   if (d.rating) {
-    stars(c, d.rating, 90, y + 30, 46, 22, "#7cc4ff", "rgba(42,24,32,.12)");
+    stars(c, d.rating, 90, y + 30, 46, 22, "#fff", "rgba(255,255,255,.25)");
     y += 110;
   }
   const tags = [d.liked && "♥ LIKED", d.rewatch && "REWATCH"].filter(Boolean).join(" · ");
   if (tags) {
-    text(c, tags, 90, y + 20, `500 30px ${f.m}`, "#9b5a7c", "left", 5);
+    text(c, tags, 90, y + 20, `500 30px ${f.m}`, "#ffffffcc", "left", 5);
     y += 60;
   }
   if (d.quote) {
     y += 50;
     c.font = `italic 400 58px ${f.s}`;
     wrap(c, `“${d.quote}”`, W - 180, Math.max(1, Math.floor((H - 200 - y) / 68))).forEach((l) => {
-      text(c, l, 90, y, `italic 400 58px ${f.s}`, "#3a2a34");
+      text(c, l, 90, y, `italic 400 58px ${f.s}`, "#fff");
       y += 68;
     });
   }
-  footer(c, f, d.handle, "#7d6a74");
+  footer(c, f, d.handle, "#ffffffb0");
 }
 
 async function drawTop4(c: C, d: StoryData, f: Fonts) {
   const items = (d.top || []).slice(0, 4);
   const imgs = await Promise.all(items.map((p) => loadImg(p.cover)));
-  const g = c.createRadialGradient(W / 2, 0, 50, W / 2, 0, H * 0.9);
-  g.addColorStop(0, "#2a2340");
-  g.addColorStop(1, "#0b0b10");
-  c.fillStyle = g;
+  c.fillStyle = "#0b0b10";
   c.fillRect(0, 0, W, H);
   progressBars(c);
   text(c, `@${d.handle.toUpperCase()} RECOMMENDS`, 90, 170, `500 32px ${f.m}`, "#9a96a6", "left", 6);
@@ -303,17 +296,17 @@ async function drawTop4(c: C, d: StoryData, f: Fonts) {
   let size = 110;
   c.font = `800 ${size}px ${f.d}`;
   while (size > 56 && Math.max(...lines.map((l) => c.measureText(l).width)) > W - 180) c.font = `800 ${(size -= 4)}px ${f.d}`;
-  lines.forEach((l, i) => text(c, l, 90, 290 + i * size, `800 ${size}px ${f.d}`, i ? "#ffb8dc" : "#fff"));
+  lines.forEach((l, i) => text(c, l, 90, 290 + i * size, `800 ${size}px ${f.d}`, i ? "#9a82ff" : "#fff"));
   const pw = 420, ph = 630, gx = 60, x0 = (W - 2 * pw - gx) / 2, y0 = 480;
   items.forEach((p, i) => {
     const x = x0 + (i % 2) * (pw + gx), y = y0 + Math.floor(i / 2) * (ph + 110);
     poster(c, imgs[i], p.title, x, y, pw, ph, 0, 16, f);
     c.beginPath();
     c.arc(x + 6, y + 6, 40, 0, Math.PI * 2);
-    c.fillStyle = "#ffb8dc";
+    c.fillStyle = "#7b5cff";
     c.fill();
-    text(c, String(i + 1), x + 6, y + 22, `800 46px ${f.d}`, "#0b0b10", "center");
-    if (p.rating) stars(c, p.rating, x + 4, y + ph + 42, 17, 8, "#a9d8ff", "rgba(255,255,255,.15)");
+    text(c, String(i + 1), x + 6, y + 22, `800 46px ${f.d}`, "#fff", "center");
+    if (p.rating) stars(c, p.rating, x + 4, y + ph + 42, 17, 8, "#9a82ff", "rgba(255,255,255,.15)");
     else {
       c.font = `600 30px ${f.d}`;
       text(c, wrap(c, p.title, pw, 1)[0], x, y + ph + 52, `600 30px ${f.d}`, "#c9c5d3");
@@ -359,7 +352,7 @@ async function drawPolaroid(c: C, d: StoryData, f: Fonts) {
     c.font = `italic 400 46px ${f.s}`;
     text(c, wrap(c, p.title, w - 60, 1)[0], 0, h / 2 - 50, `italic 400 46px ${f.s}`, "#2b2730", "center");
     c.rotate((-4 * Math.PI) / 180);
-    c.fillStyle = "rgba(255,184,220,.85)";
+    c.fillStyle = "rgba(123,92,255,.85)";
     c.fillRect(-70, -h / 2 - 26, 140, 52);
     c.restore();
   });
@@ -369,10 +362,7 @@ async function drawPolaroid(c: C, d: StoryData, f: Fonts) {
 async function drawReceipt(c: C, d: StoryData, f: Fonts) {
   const items = (d.week || []).slice(0, 7);
   const imgs = await Promise.all(items.map((p) => loadImg(p.cover)));
-  const g = c.createLinearGradient(0, 0, W * 0.5, H);
-  g.addColorStop(0, "#a9d8ff");
-  g.addColorStop(1, "#d6ecff");
-  c.fillStyle = g;
+  c.fillStyle = "#7b5cff";
   c.fillRect(0, 0, W, H);
   progressBars(c);
   const rowH = 132;
@@ -426,7 +416,7 @@ async function drawReceipt(c: C, d: StoryData, f: Fonts) {
     c.font = `600 38px ${f.d}`;
     text(c, wrap(c, p.title, pw - 420, 1)[0], tx + 100, y + 48, `600 38px ${f.d}`, ink);
     text(c, (p.day || "").toUpperCase(), tx + 100, y + 92, `500 26px ${f.m}`, soft, "left", 4);
-    if (p.rating) stars(c, p.rating, px + pw - 60, y + 52, 18, 6, "#d1508f", "#eadfe6", "right");
+    if (p.rating) stars(c, p.rating, px + pw - 60, y + 52, 18, 6, "#7b5cff", "#e4def5", "right");
     y += rowH;
   });
   dash(y);
