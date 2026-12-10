@@ -38,7 +38,7 @@ type Fonts = { d: string; s: string; m: string };
 export function fonts(): Fonts {
   const cs = getComputedStyle(document.documentElement);
   const v = (n: string, fb: string) => (cs.getPropertyValue(n).trim() || fb);
-  return { d: v("--f-d", "sans-serif"), s: v("--f-s", "serif"), m: v("--f-m", "monospace") };
+  return { d: v("--f-d", "sans-serif"), s: v("--f-s", "serif"), m: v("--f-m", "serif") };
 }
 
 export async function ensureFonts(f: Fonts) {

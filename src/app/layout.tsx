@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, DM_Mono, Newsreader } from "next/font/google";
+import { Bricolage_Grotesque, Newsreader, Zilla_Slab } from "next/font/google";
 import Link from "next/link";
 import AuthProvider from "@/components/AuthProvider";
 import Nav from "@/components/Nav";
@@ -8,7 +8,8 @@ import "./globals.css";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--f-d" });
 const serif = Newsreader({ subsets: ["latin"], style: ["normal", "italic"], weight: ["400"], variable: "--f-s" });
-const mono = DM_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--f-m" });
+// Buttons, menu and small labels: slab serif.
+const mono = Zilla_Slab({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--f-m" });
 
 export const metadata: Metadata = {
   title: { default: "Animelog — your anime diary", template: "%s · Animelog" },
