@@ -1,69 +1,68 @@
-import Image from "next/image";
+import Link from "next/link";
+import { anime, browse, currentSeason, seasonName, type Card } from "@/lib/anilist";
+import Hero from "@/components/Hero";
+import Poster from "@/components/Poster";
+import RecentReviews from "@/components/RecentReviews";
+import HomeForYou from "@/components/HomeForYou";
 
-export default function Home() {
+export const revalidate = 3600;
+
+async function safe<T>(p: Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await p;
+  } catch (e) {
+    console.error(e);
+    return fallback;
+  }
+}
+
+function Row({ items }: { items: Card[] }) {
+  return <div className="row">{items.map((a) => <Poster key={a.id} a={a} />)}</div>;
+}
+
+export default async function Home() {
+  const now = currentSeason();
+  const empty = { items: [] as Card[], more: false };
+  const [trending, season, top, popular] = await Promise.all([
+    safe(browse({ sort: "TRENDING_DESC", perPage: 18 }), empty),
+    safe(browse({ season: now.season, year: now.year, sort: "POPULARITY_DESC", perPage: 18 }), empty),
+    safe(browse({ sort: "SCORE_DESC", perPage: 18 }), empty),
+    safe(browse({ sort: "POPULARITY_DESC", perPage: 18 }), empty),
+  ]);
+  const reel = trending.items.slice(0, 5);
+  const details = await Promise.all(reel.map((a) => safe(anime(a.id), null)));
+  const synopses: Record<number, string> = {};
+  details.forEach((d) => d && (synopses[d.id] = d.description.split("\n")[0]));
+  const failed = !trending.items.length && !popular.items.length;
+  const pastSeasons = [
+    { s: "SUMMER", y: 2023 }, { s: "FALL", y: 2023 }, { s: "WINTER", y: 2024 }, { s: "SPRING", y: 2024 },
+    { s: "FALL", y: 2024 }, { s: "SPRING", y: 2025 },
+  ];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <>
+      <Hero items={reel} synopses={synopses} />
+      <div className="wrap">
+        {failed && <p className="status"><b>Couldn&apos;t reach AniList right now.</b> Anime will show up again in a moment.</p>}
+        <HomeForYou />
+        <h2 className="sec"><span>Trending now</span><Link href="/browse?sort=TRENDING_DESC">More</Link></h2>
+        <Row items={trending.items} />
+        <h2 className="sec"><span>{seasonName(now.season)} {now.year}</span><Link href={`/browse?season=${now.season}&year=${now.year}`}>Whole season</Link></h2>
+        <Row items={season.items} />
+        <h2 className="sec"><span>Browse by season</span></h2>
+        <div className="seasons">
+          {pastSeasons.map(({ s, y }) => (
+            <Link key={s + y} className="chip" href={`/browse?season=${s}&year=${y}`}>{seasonName(s)} {y}</Link>
+          ))}
+          <Link className="chip" href="/browse">Any season →</Link>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+        <h2 className="sec"><span>Highest rated</span><Link href="/browse?sort=SCORE_DESC">More</Link></h2>
+        <Row items={top.items} />
+        <h2 className="sec"><span>All-time popular</span><Link href="/browse">More</Link></h2>
+        <Row items={popular.items} />
+        <h2 className="sec"><span>Recent reviews</span><Link href="/activity?tab=everyone">Activity</Link></h2>
+        <RecentReviews />
+      </div>
+    </>
   );
 }

@@ -1,0 +1,208 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { supabase } from "@/lib/supabase/client";
+import type { Log, Mini, Status } from "@/lib/types";
+import { parseDay } from "@/lib/utils";
+import { useAuth } from "../AuthProvider";
+import Modal from "../Modal";
+import { useToast } from "../Toast";
+import { canDraw, drawStory, STYLES, type Pick, type StoryData, type StyleId } from "./draw";
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+type Props = {
+  anime?: Mini;
+  episodes?: number | null;
+  rating?: number;
+  picks?: Pick[];
+  picksTitle?: string;
+  top?: Pick[];
+  topTitle?: string;
+  start?: StyleId;
+  onClose: () => void;
+};
+
+/* "Share to story": pick a style, tweak the words, then share straight to Instagram (phone) or save the PNG. */
+export default function StoryMaker({ anime, episodes, rating = 0, picks, picksTitle, top: topIn, topTitle: topTitleIn, start, onClose }: Props) {
+  const sb = supabase();
+  const { user, profile } = useAuth();
+  const toast = useToast();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [style, setStyle] = useState<StyleId>(start || (anime ? "now" : picks?.length ? "polaroid" : "top4"));
+  const [busy, setBusy] = useState(true);
+  const [loaded, setLoaded] = useState(!sb || !user);
+  const [episode, setEpisode] = useState(1);
+  const [note, setNote] = useState("");
+  const [quote, setQuote] = useState("");
+  const [stars, setStars] = useState(rating);
+  const [liked, setLiked] = useState(false);
+  const [rewatch, setRewatch] = useState(false);
+  const [topTitle, setTopTitle] = useState(topTitleIn || "4 anime that changed me");
+  const [pTitle, setPTitle] = useState(picksTitle || "cozy picks ☁︎");
+  const [top, setTop] = useState<Pick[]>(topIn || []);
+  const [wl, setWl] = useState<Pick[]>([]);
+  const [week, setWeek] = useState<Pick[]>([]);
+  const [weekLabel, setWeekLabel] = useState("");
+
+  // Pull the signed-in person's favourites, watchlist, this week's diary and their review of this anime.
+  useEffect(() => {
+    if (!sb || !user) return;
+    (async () => {
+      const since = new Date(Date.now() - 6 * 86400000);
+      const sinceStr = `${since.getFullYear()}-${String(since.getMonth() + 1).padStart(2, "0")}-${String(since.getDate()).padStart(2, "0")}`;
+      const [st, wk, mine] = await Promise.all([
+        sb.from("anime_status").select("*").eq("user_id", user.id).order("updated_at", { ascending: false }).limit(200),
+        sb.from("logs").select("*").eq("user_id", user.id).gte("watched_on", sinceStr).order("watched_on", { ascending: true }).limit(7),
+        anime ? sb.from("logs").select("*").eq("user_id", user.id).eq("anime_id", anime.id).order("created_at", { ascending: false }).limit(1) : Promise.resolve({ data: [] }),
+      ]);
+      const rows = (st.data || []) as Status[];
+      const rate = new Map(rows.map((r) => [r.anime_id, r.rating]));
+      const favs = (profile?.favs || []).map((f) => ({ ...f, rating: rate.get(f.id) || null }));
+      const best = rows.filter((r) => r.rating).sort((a, b) => (b.rating || 0) - (a.rating || 0));
+      const fill = [...favs];
+      for (const b of best) if (fill.length < 4 && !fill.some((x) => x.id === b.anime_id)) fill.push({ id: b.anime_id, title: b.title, cover: b.cover, rating: b.rating });
+      if (!topIn?.length) setTop(fill.slice(0, 4));
+      setWl(rows.filter((r) => r.watchlist).slice(0, 3).map((r) => ({ id: r.anime_id, title: r.title, cover: r.cover })));
+      const logs = (wk.data || []) as Log[];
+      setWeek(logs.map((l) => ({ id: l.anime_id, title: l.title, cover: l.cover, rating: l.rating, day: DAYS[parseDay(l.watched_on).getDay()] })));
+      const fmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
+      setWeekLabel(`${fmt(since)} – ${fmt(new Date())}`);
+      const last = ((mine.data || []) as Log[])[0];
+      if (last) {
+        if (last.review) setQuote(last.review.length > 160 ? last.review.slice(0, 157) + "…" : last.review);
+        if (last.rating && !rating) setStars(last.rating);
+        setLiked(last.liked);
+        setRewatch(last.rewatch);
+      }
+      setLoaded(true);
+    })();
+  }, [sb, user, profile, anime, rating, topIn?.length]);
+
+  const data: StoryData = useMemo(() => ({
+    handle: profile?.handle || "animelog",
+    anime: anime ? { ...anime } : undefined,
+    episode, episodes, note: note.trim(),
+    rating: stars, liked, rewatch, quote: quote.trim(),
+    top, topTitle,
+    picks: picks?.length ? picks : wl, picksTitle: pTitle,
+    week, weekLabel,
+  }), [profile, anime, episode, episodes, note, stars, liked, rewatch, quote, top, topTitle, picks, wl, pTitle, week, weekLabel]);
+
+  // If the chosen style has nothing to show (e.g. empty watchlist), fall back to the first one that does.
+  const shown: StyleId = canDraw(style, data) ? style : STYLES.find((s) => canDraw(s.id, data))?.id || style;
+
+  useEffect(() => {
+    if (!loaded || !canvas.current || !canDraw(shown, data)) return;
+    let live = true;
+    const t = setTimeout(() => {
+      setBusy(true);
+      drawStory(canvas.current!, shown, data).finally(() => live && setBusy(false));
+    }, 120);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [shown, data, loaded]);
+
+  const blob = () => new Promise<Blob | null>((res) => canvas.current!.toBlob(res, "image/png"));
+  const name = `animelog-${shown}.png`;
+
+  const save = async () => {
+    const b = await blob();
+    if (!b) return;
+    const url = URL.createObjectURL(b);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast("Saved. Add it from your photos in Instagram");
+  };
+
+  const share = async () => {
+    const b = await blob();
+    if (!b) return;
+    const file = new File([b], name, { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+      } catch {
+        /* closed the share sheet */
+      }
+    } else save();
+  };
+
+  const isPhone = typeof navigator !== "undefined" && !!navigator.canShare;
+
+  return (
+    <Modal title="Share to your story" onClose={onClose} wide>
+      <div className="story">
+        <div className="pv">
+          <canvas ref={canvas} width={1080} height={1920} aria-label="Story preview" />
+          {busy && <div className="busy mono">Drawing…</div>}
+        </div>
+        <div>
+          <div className="mono">Style</div>
+          <div className="styles">
+            {STYLES.map((s) => (
+              <button key={s.id} className={shown === s.id ? "on" : ""} disabled={!canDraw(s.id, data)} onClick={() => setStyle(s.id)}
+                title={canDraw(s.id, data) ? "" : s.id === "receipt" ? "Log something this week first" : s.id === "top4" ? "Pick favourites in Settings or rate some anime" : "Add anime to your watchlist first"}>
+                <b>{s.name}</b>
+                <span>{s.hint}</span>
+              </button>
+            ))}
+          </div>
+
+          {shown === "now" && (
+            <>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, alignItems: "end" }}>
+                <div>
+                  <label htmlFor="se">Episode</label>
+                  <input id="se" type="number" min={1} max={episodes || 9999} value={episode} onChange={(e) => setEpisode(Math.max(1, Number(e.target.value) || 1))} />
+                </div>
+                <span className="mono" style={{ paddingBottom: 14 }}>{episodes ? `of ${episodes}` : ""}</span>
+              </div>
+              <label htmlFor="sn">A line about it</label>
+              <input id="sn" value={note} maxLength={60} onChange={(e) => setNote(e.target.value)} placeholder="the soundtrack is unreal" />
+            </>
+          )}
+          {shown === "finished" && (
+            <>
+              <label htmlFor="sq">Your take</label>
+              <textarea id="sq" value={quote} maxLength={200} onChange={(e) => setQuote(e.target.value)} placeholder="I cried at every single episode." style={{ minHeight: 80 }} />
+              <label className="ck"><input type="checkbox" checked={liked} onChange={(e) => setLiked(e.target.checked)} /> ♥ Liked</label>
+              <label className="ck"><input type="checkbox" checked={rewatch} onChange={(e) => setRewatch(e.target.checked)} /> Rewatch</label>
+              <label>Stars (1–10 half stars)</label>
+              <input type="range" min={0} max={10} value={stars} onChange={(e) => setStars(Number(e.target.value))} aria-label="Rating" />
+            </>
+          )}
+          {shown === "top4" && (
+            <>
+              <label htmlFor="st">Headline</label>
+              <input id="st" value={topTitle} maxLength={40} onChange={(e) => setTopTitle(e.target.value)} />
+              <p className="mono" style={{ marginTop: 8 }}>{topIn?.length ? "Uses the first 4 from this list." : "Uses your 4 favourites (Settings), then your top-rated anime."}</p>
+            </>
+          )}
+          {shown === "polaroid" && (
+            <>
+              <label htmlFor="sp">Headline</label>
+              <input id="sp" value={pTitle} maxLength={24} onChange={(e) => setPTitle(e.target.value)} />
+              <p className="mono" style={{ marginTop: 8 }}>{picks?.length ? "Uses the first 3 from this list." : "Uses the first 3 from your watchlist."}</p>
+            </>
+          )}
+          {shown === "receipt" && <p className="mono" style={{ marginTop: 8 }}>Your diary from the last 7 days.</p>}
+
+          <div className="acts" style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
+            {isPhone && <button className="btn grad" onClick={share} disabled={busy}>↗ Share to Instagram</button>}
+            <button className={`btn ${isPhone ? "" : "go"}`} onClick={save} disabled={busy}>⤓ Save image</button>
+          </div>
+          <div className="howto">
+            <b>On your phone:</b> tap <b>Share to Instagram</b>, pick Instagram, then Story.<br />
+            <b>On a computer:</b> save the image, send it to your phone, then add it to your story from your photos.
+          </div>
+          {!user && <p className="mono" style={{ marginTop: 10 }}>Sign in to unlock My top 4, Polaroid picks and Weekly receipt.</p>}
+        </div>
+      </div>
+    </Modal>
+  );
+}
