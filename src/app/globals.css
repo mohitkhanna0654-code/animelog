@@ -57,7 +57,7 @@ label.ck { display: flex; gap: 8px; align-items: center; text-transform: none; l
 .status b { color: var(--ac) }
 
 /* nav */
-.nav { background: #0b0b10e8; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--s2); position: sticky; top: 0; z-index: 40 }
+.nav { background: var(--bg); box-shadow: 0 6px 18px #0008; border-bottom: 1px solid var(--s2); position: sticky; top: 0; z-index: 40 }
 .nav .wrap { display: flex; align-items: center; gap: 22px; min-height: 64px }
 .logo { font: 800 23px/1 var(--fd); color: var(--wh); letter-spacing: -.02em; text-transform: uppercase }
 .logo span::after { content: "."; color: var(--ac) }
