@@ -57,7 +57,7 @@ label.ck { display: flex; gap: 8px; align-items: center; text-transform: none; l
 .status b { color: var(--ac2) }
 
 /* nav */
-.nav { background: var(--bg); box-shadow: 0 6px 18px #0008; border-bottom: 1px solid var(--s2); position: sticky; top: 0; z-index: 40 }
+.nav { background: var(--bg); box-shadow: 0 6px 18px #0008; border-bottom: 1px solid var(--s2); position: relative; z-index: 40 }
 .nav .wrap { display: flex; align-items: center; gap: 22px; min-height: 64px }
 .logo { font: 800 23px/1 var(--fd); color: var(--wh); letter-spacing: -.02em; text-transform: uppercase }
 .logo span::after { content: "."; color: var(--ac2) }
@@ -284,7 +284,7 @@ a.pc:hover .vf { opacity: 1 }
 .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--s3) }
 
 /* toast + footer */
-.toast { position: fixed; top: 76px; right: 16px; z-index: 70; background: var(--ac); color: var(--on); padding: 10px 16px; border-radius: 6px; font: 600 14px var(--fm); transform: translateY(-20px); opacity: 0; transition: .3s var(--spr); pointer-events: none }
+.toast { position: fixed; top: 16px; right: 16px; z-index: 70; background: var(--ac); color: var(--on); padding: 10px 16px; border-radius: 6px; font: 600 14px var(--fm); transform: translateY(-20px); opacity: 0; transition: .3s var(--spr); pointer-events: none }
 .toast.show { transform: none; opacity: 1 }
 .foot { border-top: 1px solid var(--s2); margin-top: 80px; padding: 30px 0 50px }
 .foot .wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap }
