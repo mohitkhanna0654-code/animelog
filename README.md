@@ -70,6 +70,42 @@ This creates 5 demo members (aiko, marcus, noor, kenji, lena) with diaries, revi
 3. Add the environment variables `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 4. Deploy. Then add `https://YOUR-SITE.vercel.app` as the Site URL and `https://YOUR-SITE.vercel.app/auth/callback` as a Redirect URL in Supabase.
 
+## Security
+
+What's in place (and tested):
+
+| Area | How |
+| --- | --- |
+| Secrets | Only the Supabase *anon* key reaches the browser (it's designed to be public; the database rules below protect the data). The *service_role* key is used only by `npm run seed` on your machine. `.env*` files are git-ignored. |
+| Login | Supabase Auth: Google, Apple or email link. No passwords are stored by Animelog at all; Supabase handles tokens. Session cookies are refreshed in `src/proxy.ts`. |
+| Who can change what | Row-level security on every table: everyone can read public data, people can only create, edit or delete their own rows. Private lists and their items are invisible to others. Triggers stop anyone changing a row's owner or creation date. Signed-out visitors can't write anything. |
+| Input checks | Enforced in the database, not just the forms: handle format, length limits on every text field, at most 4 favourites, list size cap, poster links must be AniList image URLs. |
+| XSS | React escapes all text; no raw HTML is rendered. A strict Content-Security-Policy with a fresh nonce per request only lets the site's own scripts run. |
+| Rate limits | API routes are limited per IP (`src/proxy.ts`, returns 429). The database limits each account to 20 comments, 60 diary entries and 10 lists per minute. Supabase Auth has its own sign-in rate limits. For stronger protection on Vercel, add Firewall rate-limit rules too. |
+| Headers | CSP, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy; the `X-Powered-By` header is removed. |
+| Image proxy | `/api/img` only fetches https images from AniList and YouTube's image hosts: no redirects, no SVG, 8 MB cap, 8 s timeout. |
+| Redirects | The `?next=` after sign-in only accepts paths on this site. |
+| Debug | Production builds ship no source maps and no debug output. `ANILIST_MOCK` is for local testing only; leave it unset in production. |
+| Dependencies | `npm audit` reports 0 known vulnerabilities. Run `npm audit` and `npm outdated` before each release. |
+
+### Testing the database rules
+
+`supabase/schema.sql` was run against PostgreSQL 16 and attacked as two users and a signed-out visitor (24 checks: editing others' diaries, faking ownership, private lists, poster URL injection, comment floods). All passed.
+
+### Pentest with Strix (recommended after deploying)
+
+[Strix](https://github.com/usestrix/strix) runs AI agents that attack your site and suggest fixes. It needs Docker and an API key for an AI model.
+
+```bash
+pipx install strix-agent
+export STRIX_LLM="anthropic/claude-sonnet-5-5"   # or another model Strix supports
+export LLM_API_KEY="your-api-key"
+strix --target https://YOUR-SITE.vercel.app      # the live site
+strix --target ./                                # and/or this code folder
+```
+
+Only scan sites you own. Point it at a staging copy with demo data rather than real users' data.
+
 ## How it fits together
 
 | Part | Where |

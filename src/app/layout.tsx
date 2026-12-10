@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Newsreader, Zilla_Slab } from "next/font/google";
 import Link from "next/link";
+import { connection } from "next/server";
 import AuthProvider from "@/components/AuthProvider";
 import Nav from "@/components/Nav";
 import ToastProvider from "@/components/Toast";
@@ -18,7 +19,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#0b0b10", colorScheme: "dark" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Render per request so every page gets the CSP nonce from src/proxy.ts.
+  // (AniList data is still cached for an hour in src/lib/anilist.ts.)
+  await connection();
   return (
     <html lang="en" className={`${display.variable} ${serif.variable} ${mono.variable}`}>
       <body>

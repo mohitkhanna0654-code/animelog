@@ -10,8 +10,6 @@ import ActionPanel from "@/components/ActionPanel";
 import CommunityRatings from "@/components/CommunityRatings";
 import RecentReviews from "@/components/RecentReviews";
 
-export const revalidate = 86400;
-
 type Props = { params: Promise<{ id: string }> };
 
 async function load(id: string) {

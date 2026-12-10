@@ -1,27 +1,107 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-/* Keeps the Supabase login session fresh on every page load. */
+/* Runs before every request:
+   1. Rate-limits the API routes (per IP).
+   2. Sets a strict Content-Security-Policy with a fresh nonce, so only our own scripts can run.
+   3. Keeps the Supabase login session fresh. */
+
+const isDev = process.env.NODE_ENV === "development";
+const SUPA = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+const SUPA_HOST = SUPA ? new URL(SUPA).host : "";
+
+/* ---------- rate limiting ----------
+   Simple fixed-window counter per IP and route group. It lives in memory, so on a
+   multi-instance host (Vercel) each instance counts separately: good enough to stop
+   floods from one browser; for stronger limits put Vercel Firewall rules in front. */
+const LIMITS: Record<string, { max: number; windowMs: number }> = {
+  img: { max: 240, windowMs: 60_000 },
+  search: { max: 60, windowMs: 60_000 },
+  api: { max: 120, windowMs: 60_000 },
+  auth: { max: 20, windowMs: 60_000 },
+};
+const hits = new Map<string, { n: number; reset: number }>();
+
+function limited(req: NextRequest): { blocked: boolean; retry: number } {
+  const p = req.nextUrl.pathname;
+  const group = p.startsWith("/api/img") ? "img" : p.startsWith("/api/search") ? "search" : p.startsWith("/api/") ? "api" : p.startsWith("/auth/") ? "auth" : "";
+  if (!group) return { blocked: false, retry: 0 };
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || req.headers.get("x-real-ip") || "local";
+  const key = `${group}:${ip}`;
+  const now = Date.now();
+  const { max, windowMs } = LIMITS[group];
+  const cur = hits.get(key);
+  if (!cur || cur.reset < now) {
+    hits.set(key, { n: 1, reset: now + windowMs });
+    if (hits.size > 50_000) for (const [k, v] of hits) if (v.reset < now) hits.delete(k);
+    return { blocked: false, retry: 0 };
+  }
+  cur.n++;
+  return { blocked: cur.n > max, retry: Math.ceil((cur.reset - now) / 1000) };
+}
+
+function csp(nonce: string) {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    // Inline style attributes are used for layout; styles can't run code.
+    "style-src 'self' 'unsafe-inline'",
+    // Official posters (AniList), trailer thumbnails (YouTube), Google/Apple profile photos.
+    "img-src 'self' data: blob: https://s4.anilist.co https://img.anili.st https://i.ytimg.com https://*.googleusercontent.com",
+    "font-src 'self'",
+    `connect-src 'self'${SUPA_HOST ? ` https://${SUPA_HOST} wss://${SUPA_HOST}` : ""}`,
+    "frame-src https://www.youtube-nocookie.com https://www.dailymotion.com",
+    "media-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    `form-action 'self'${SUPA_HOST ? ` https://${SUPA_HOST}` : ""}`,
+    "frame-ancestors 'none'",
+    ...(isDev ? [] : ["upgrade-insecure-requests"]),
+  ].join("; ");
+}
+
 export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
+  const rl = limited(request);
+  if (rl.blocked)
+    return new NextResponse("Too many requests. Slow down a little.", {
+      status: 429,
+      headers: { "Retry-After": String(rl.retry), "Content-Type": "text/plain" },
+    });
+
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const policy = csp(nonce);
+  const reqHeaders = new Headers(request.headers);
+  reqHeaders.set("x-nonce", nonce);
+  reqHeaders.set("Content-Security-Policy", policy);
+
+  let response = NextResponse.next({ request: { headers: reqHeaders } });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return response;
-
-  const sb = createServerClient(url, key, {
-    cookies: {
-      getAll: () => request.cookies.getAll(),
-      setAll: (list) => {
-        list.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
-        list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+  if (url && key && !request.nextUrl.pathname.startsWith("/api/")) {
+    const sb = createServerClient(url, key, {
+      cookies: {
+        getAll: () => request.cookies.getAll(),
+        setAll: (list) => {
+          list.forEach(({ name, value }) => request.cookies.set(name, value));
+          response = NextResponse.next({ request: { headers: reqHeaders } });
+          list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        },
       },
-    },
-  });
-  await sb.auth.getUser();
+    });
+    await sb.auth.getUser();
+  }
+  response.headers.set("Content-Security-Policy", policy);
   return response;
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|api/img|api/mock-cover|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)"],
+  matcher: [
+    {
+      source: "/((?!_next/static|_next/image|favicon.ico).*)",
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
+  ],
 };

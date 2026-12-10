@@ -5,8 +5,6 @@ import Poster from "@/components/Poster";
 import RecentReviews from "@/components/RecentReviews";
 import HomeForYou from "@/components/HomeForYou";
 
-export const revalidate = 3600;
-
 async function safe<T>(p: Promise<T>, fallback: T): Promise<T> {
   try {
     return await p;

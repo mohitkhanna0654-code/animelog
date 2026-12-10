@@ -1,6 +1,7 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { safeNext } from "@/lib/safe";
 import { supabase } from "@/lib/supabase/client";
 
 const G = (
@@ -20,8 +21,7 @@ const A = (
 export default function LoginForm() {
   const sb = supabase();
   const sp = useSearchParams();
-  const rawNext = sp.get("next") || "/";
-  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/";
+  const next = safeNext(sp.get("next"));
   const err = sp.get("error");
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
