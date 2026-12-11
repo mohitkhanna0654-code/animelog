@@ -45,3 +45,12 @@ export function panelColors(hex: string | null | undefined): CSSProperties | und
   const on = luminance(base) > 0.33 ? "#0b0b10" : "#fff";
   return { "--ac": hsl(base), "--ac2": hsl(text), "--bl": hsl(text), "--on": on, "--ac-deep": hsl(deep) } as CSSProperties;
 }
+
+// The whole anime page takes on the poster's colour: accent plus a very dark tinted background.
+export function pageColors(hex: string | null | undefined): CSSProperties | undefined {
+  const accent = panelColors(hex);
+  const c = hex ? hexToHsl(hex) : null;
+  if (!accent || !c) return undefined;
+  const [h, s] = c;
+  return { ...accent, "--bg": hsl([h, Math.min(s, 30), 6]), "--s1": hsl([h, Math.min(s, 22), 9]), "--s2": hsl([h, Math.min(s, 20), 13]) } as CSSProperties;
+}

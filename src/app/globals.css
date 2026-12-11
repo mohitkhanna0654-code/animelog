@@ -179,6 +179,7 @@ a.pc:hover .vf { opacity: 1 }
 .panel > * { animation: rise .6s var(--spr) both }
 .panel > :nth-child(1) { animation-delay: .15s } .panel > :nth-child(2) { animation-delay: .25s } .panel > :nth-child(3) { animation-delay: .35s }
 .panel > :nth-child(4) { animation-delay: .45s } .panel > :nth-child(5) { animation-delay: .55s } .panel > :nth-child(6) { animation-delay: .65s }
+.panel > :nth-child(7) { animation-delay: .75s } .panel > :nth-child(8) { animation-delay: .85s } .panel > :nth-child(9) { animation-delay: .95s }
 @keyframes rise { from { opacity: 0; transform: translateY(14px) } }
 .pcorners { position: absolute; inset: -9px; pointer-events: none }
 .pcorners i { position: absolute; width: 14px; height: 14px; border: 0 solid var(--ac2); animation: cin .7s .55s var(--spr) both; transition: transform .4s var(--spr) }
@@ -215,7 +216,7 @@ a.pc:hover .vf { opacity: 1 }
 .panel, .panel :is(button, a, .btn, .mono, .rowbtn, .acts3 button) { font-family: var(--fb); font-weight: 400 }
 .panel .rate { font-size: 17px; line-height: 1.4 }
 .panel :is(.rowbtn, .btn) { font-size: 15px; letter-spacing: .1em }
-.panel :is(.acts3 button) { font-size: 13px }
+.panel :is(.acts3 button) { font-size: 13px; letter-spacing: .03em }
 .hist { display: flex; gap: 3px; align-items: flex-end; height: 64px; margin-top: 8px }
 .hist i { flex: 1; background: var(--s3); border-radius: 1px; min-height: 2px }
 .hist i.on { background: var(--bl) }
@@ -372,3 +373,75 @@ a.pc:hover .vf { opacity: 1 }
 }
 .trailer .ext { position: absolute; right: 16px; bottom: 14px; background: #0b0b10cc; padding: 7px 10px; border-radius: 4px; color: #fff; z-index: 2 }
 .trailer .ext:hover { color: var(--ac2) }
+
+/* ---------- each anime page is its own world (colours set inline from the poster) ---------- */
+.world { background: var(--bg); padding-bottom: 48px; transition: background .6s }
+
+/* ---------- taste match badge in the side panel ---------- */
+.panel .match { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--s3); text-align: left }
+.panel .match b { font: 800 34px/1 var(--fd); color: var(--ac2); letter-spacing: -.03em; animation: count .9s .6s var(--spr) both }
+.panel .match span { font-size: 16px; line-height: 1.2 }
+.panel .match small { display: block; font-size: 13px; color: var(--ink); margin-top: 2px }
+@keyframes count { from { opacity: 0; transform: scale(.6) } }
+
+/* ---------- episode progress (drives the spoiler shield) ---------- */
+.panel .prog { padding: 12px 16px 14px; border-bottom: 1px solid var(--s3) }
+.panel .prog .mono { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink) }
+.stepper { display: flex; align-items: center; justify-content: space-between; margin-top: 6px }
+.stepper button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--s3); background: var(--s2); color: var(--hi); font-size: 20px; line-height: 1; cursor: pointer; transition: transform .3s var(--spr), background .2s, border-color .2s }
+.stepper button:hover:not(:disabled) { border-color: var(--ac); background: var(--ac); color: var(--on); transform: scale(1.08) }
+.stepper button:active:not(:disabled) { transform: scale(.9) }
+.stepper button:disabled { opacity: .35; cursor: default }
+.stepper output { font-size: 18px }
+.stepper output b { color: var(--ac2); font-weight: 400 }
+.stepper output small { color: var(--ink); font-size: 14px }
+.panel .prog .bar { height: 4px; border-radius: 2px; background: var(--s3); margin-top: 10px; overflow: hidden }
+.panel .prog .bar i { display: block; height: 100%; background: var(--ac); border-radius: 2px; transition: width .6s var(--spr) }
+
+/* ---------- episode heat strip ---------- */
+.heat { margin: 22px 0 6px; padding: 16px; border: 1px solid var(--s3); border-radius: 10px; background: var(--s1) }
+.heat-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px }
+.heat-tags { display: flex; gap: 8px; flex-wrap: wrap }
+.heat-tags span { font: 600 12px var(--fm); letter-spacing: .08em; text-transform: uppercase; border: 1px solid var(--s3); border-radius: 999px; padding: 4px 10px; color: var(--hi) }
+.heat-tags span:first-child { border-color: var(--ac); background: var(--ac); color: var(--on) }
+.heat-tags b { font-weight: 700 }
+.heat-empty { margin: 0; color: var(--ink); font-size: 14px; flex-basis: 100% }
+.heat-strip { display: flex; gap: 3px; flex-wrap: wrap }
+.hc { flex: 1 0 18px; max-width: 40px; height: 34px; border: 0; border-radius: 4px; padding: 0; cursor: pointer; position: relative;
+  background: color-mix(in srgb, var(--ac) var(--lvl), var(--s2)); color: var(--on); font: 600 10px var(--fm);
+  animation: hcin .5s var(--spr) both; transition: transform .25s var(--spr), box-shadow .2s }
+.hc.none { background: var(--s2); color: var(--ink); outline: 1px dashed var(--s3); outline-offset: -1px }
+.hc:hover { transform: translateY(-3px) scaleY(1.12); z-index: 1 }
+.hc.pick { box-shadow: 0 0 0 2px var(--hi); transform: translateY(-3px) }
+.hc.mine::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--hi) }
+.hc span { position: relative; z-index: 1 }
+@keyframes hcin { from { opacity: 0; transform: scaleY(.2) } }
+.heat-rate { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--s3); animation: rise .4s var(--spr) both }
+.heat-rate b { color: var(--ac2); font-weight: 600 }
+.heat-rate input { width: 80px; display: inline-block; margin-left: 6px }
+
+/* ---------- spoiler shield on reviews ---------- */
+.rv .epc { border: 1px solid var(--s3); border-radius: 999px; padding: 1px 8px; font-size: 11px }
+.rv .spoil.ahead { border-style: solid; border-color: var(--ac); color: var(--hi); line-height: 1.5 }
+.rv .spoil.ahead b { display: inline-block; margin-right: 8px; background: var(--ac); color: var(--on); font: 600 11px var(--fm); letter-spacing: .1em; text-transform: uppercase; padding: 2px 8px; border-radius: 3px }
+.modal .hint { margin: 26px 0 0; font-size: 13px; color: var(--ink) }
+
+/* ---------- taste match on profiles ---------- */
+.tm { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin: 6px 0 22px; padding: 18px 20px; border: 1px solid var(--s3); border-radius: 12px; background: var(--s1); animation: rise .6s var(--spr) both }
+.tm-ring { position: relative; width: 84px; height: 84px; flex: none }
+.tm-ring svg { width: 100%; height: 100%; transform: rotate(-90deg) }
+.tm-ring circle { fill: none; stroke-width: 7 }
+.tm-ring .bg { stroke: var(--s3) }
+.tm-ring .fg { stroke: var(--ac); stroke-linecap: round; stroke-dasharray: 213.63; stroke-dashoffset: var(--off); animation: ring-draw 1.2s .2s cubic-bezier(.2, .8, .2, 1) both }
+@keyframes ring-draw { from { stroke-dashoffset: 213.63 } }
+.tm-ring b { position: absolute; inset: 0; display: grid; place-items: center; font: 800 22px var(--fd); letter-spacing: -.02em }
+.tm-word { font: 800 24px var(--fd); letter-spacing: -.02em; color: var(--wh) }
+.tm-sub { color: var(--ink); font-size: 14px }
+.tm-loved { margin-left: auto }
+.tm-posters { display: flex; gap: 8px; margin-top: 6px }
+.tm-posters .pc { width: 52px }
+.tm-empty { color: var(--ink); margin: 6px 0 22px; font-style: italic; font-family: var(--fs); font-size: 17px }
+@media (max-width: 640px) {
+  .tm-loved { margin-left: 0; flex-basis: 100% }
+  .hc { flex-basis: 14px; height: 28px }
+}

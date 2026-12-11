@@ -10,18 +10,23 @@ import Avatar from "./Avatar";
 import { PosterImg } from "./Poster";
 import { useToast } from "./Toast";
 
-export default function ReviewCard({ log, showPoster = true }: { log: Log; showPoster?: boolean }) {
+// seen: the last episode the reader has watched (Infinity once finished), when known.
+export default function ReviewCard({ log, showPoster = true, seen }: { log: Log; showPoster?: boolean; seen?: number }) {
   const sb = supabase();
   const { user } = useAuth();
   const toast = useToast();
   const [likes, setLikes] = useState<string[]>([]);
-  const [open, setOpen] = useState(!log.spoiler);
+  const [revealed, setRevealed] = useState(false);
   const [showCm, setShowCm] = useState(false);
   const [cms, setCms] = useState<Comment[] | null>(null);
   const [body, setBody] = useState("");
   const p = log.profiles;
   const name = p?.name || p?.handle || "Someone";
   const liked = !!user && likes.includes(user.id);
+  const own = !!user && user.id === log.user_id;
+  // Spoiler shield: hide reviews that go further than the reader has watched.
+  const ahead = seen !== undefined && !!log.episode && log.episode > seen;
+  const open = own || revealed || (!log.spoiler && !ahead);
 
   useEffect(() => {
     sb?.from("review_likes").select("user_id").eq("log_id", log.id).then(({ data }) => setLikes((data || []).map((r) => r.user_id)));
@@ -72,13 +77,20 @@ export default function ReviewCard({ log, showPoster = true }: { log: Log; showP
           {log.rating ? <span className="stars">{stars(log.rating)}</span> : null}
           {log.liked && <span className="pk" title="Liked">♥</span>}
           {log.rewatch && <span className="mono" title="Rewatch">↻ rewatch</span>}
+          {log.episode ? <span className="mono epc" title={`This review covers up to episode ${log.episode}`}>to ep {log.episode}</span> : null}
           <span className="mono" title={fmtDay(log.watched_on)}>{ago(log.created_at)}</span>
         </div>
         {log.review &&
           (open ? (
             <div className="body">{log.review}</div>
           ) : (
-            <button className="spoil" onClick={() => setOpen(true)}>This review has spoilers. Tap to read it anyway.</button>
+            <button className={`spoil ${ahead ? "ahead" : ""}`} onClick={() => setRevealed(true)}>
+              {ahead ? (
+                <><b>Spoiler shield</b> This review covers up to episode {log.episode}. You&apos;re on {seen ? `episode ${seen}` : "episode 0"}. Tap to read it anyway.</>
+              ) : (
+                <>This review has spoilers. Tap to read it anyway.</>
+              )}
+            </button>
           ))}
         <div className="foot">
           <button className={liked ? "on" : ""} onClick={like}>♥ {likes.length ? likes.length : ""} {likes.length === 1 ? "like" : "likes"}</button>

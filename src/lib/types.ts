@@ -1,4 +1,4 @@
-export type Mini = { id: number; title: string; cover: string | null };
+export type Mini = { id: number; title: string; cover: string | null; genres?: string[] };
 
 export type Profile = {
   id: string;
@@ -19,6 +19,8 @@ export type Status = {
   liked: boolean;
   watchlist: boolean;
   rating: number | null;
+  progress: number; // last episode watched (spoiler shield)
+  genres: string[];
   updated_at: string;
 };
 
@@ -34,6 +36,7 @@ export type Log = {
   rewatch: boolean;
   review: string | null;
   spoiler: boolean;
+  episode: number | null; // the review covers up to this episode
   created_at: string;
   profiles?: Pick<Profile, "handle" | "name" | "avatar_url"> | null;
 };
@@ -61,3 +64,7 @@ export type Comment = {
   created_at: string;
   profiles?: Pick<Profile, "handle" | "name" | "avatar_url"> | null;
 };
+
+export type Heat = { episode: number; avg_rating: number; votes: number };
+export type Match = { pct: number; basis: "people" | "genres"; n: number };
+export type Compat = { pct: number | null; shared: number; both_loved: Mini[] };

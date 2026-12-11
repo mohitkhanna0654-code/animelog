@@ -12,6 +12,7 @@ import ListCard from "@/components/ListCard";
 import Poster from "@/components/Poster";
 import ReviewCard from "@/components/ReviewCard";
 import StoryMaker from "@/components/story/StoryMaker";
+import TasteMatch from "@/components/TasteMatch";
 import { useToast } from "@/components/Toast";
 
 const TABS = ["profile", "reviews", "watchlist", "lists", "likes"] as const;
@@ -109,6 +110,8 @@ export default function Profile({ handle }: { handle: string }) {
           <div><b>{fol.followers.length}</b><span className="mono">Followers</span></div>
         </div>
       </div>
+
+      {user && !me && <TasteMatch otherId={p.id} name={p.name || p.handle} />}
 
       <div className="tabs" role="tablist">
         {TABS.map((t) => (

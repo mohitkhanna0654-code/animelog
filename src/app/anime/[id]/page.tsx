@@ -9,7 +9,8 @@ import Trailer from "@/components/Trailer";
 import ActionPanel from "@/components/ActionPanel";
 import CommunityRatings from "@/components/CommunityRatings";
 import RecentReviews from "@/components/RecentReviews";
-import { panelColors } from "@/lib/color";
+import { pageColors } from "@/lib/color";
+import EpisodeHeat from "@/components/EpisodeHeat";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -42,10 +43,11 @@ export default async function AnimePage({ params }: Props) {
       </div>
     );
   if (!a) notFound();
-  const mini = { id: a.id, title: a.title, cover: a.cover };
+  const mini = { id: a.id, title: a.title, cover: a.cover, genres: a.genres };
 
+  // The whole page takes on the poster's colour ("each anime is its own world").
   return (
-    <>
+    <div className="world" style={pageColors(a.color)}>
       <div className="anime-top" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={a.banner || a.cover} alt="" className={a.banner ? "wide" : ""} />
@@ -71,6 +73,7 @@ export default async function AnimePage({ params }: Props) {
               {a.genres.map((g) => <Link key={g} href={`/browse?genre=${encodeURIComponent(g)}`}>{g}</Link>)}
             </div>
             {a.description && <p className="syn-full">{a.description}</p>}
+            <EpisodeHeat animeId={a.id} episodes={a.episodes} />
             {a.trailer && (
               <div id="trailer">
                 <div className="mono" style={{ marginTop: 24 }}>Trailer</div>
@@ -78,7 +81,7 @@ export default async function AnimePage({ params }: Props) {
               </div>
             )}
           </div>
-          <div className="side" style={panelColors(a.color)}>
+          <div className="side">
             <ActionPanel anime={mini} episodes={a.episodes} hasTrailer={!!a.trailer} />
           </div>
         </div>
@@ -93,6 +96,6 @@ export default async function AnimePage({ params }: Props) {
           </>
         )}
       </div>
-    </>
+    </div>
   );
 }

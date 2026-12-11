@@ -7,8 +7,9 @@ import Modal from "./Modal";
 import StarInput from "./StarInput";
 import { useToast } from "./Toast";
 
-export default function LogModal({ uid, anime, initialRating, onClose, onSaved }: {
-  uid: string; anime: Mini; initialRating: number; onClose: () => void; onSaved: (s: Status) => void;
+export default function LogModal({ uid, anime, initialRating, episodes, progress, onClose, onSaved }: {
+  uid: string; anime: Mini; initialRating: number; episodes: number | null; progress: number;
+  onClose: () => void; onSaved: (s: Status) => void;
 }) {
   const toast = useToast();
   const [d, setD] = useState(today());
@@ -17,13 +18,15 @@ export default function LogModal({ uid, anime, initialRating, onClose, onSaved }
   const [rewatch, setRewatch] = useState(false);
   const [review, setReview] = useState("");
   const [spoiler, setSpoiler] = useState(false);
+  // How far the review covers: where you are now, or the whole show once it's finished.
+  const [ep, setEp] = useState(String(progress || episodes || ""));
   const [busy, setBusy] = useState(false);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     try {
-      const s = await addLog(uid, anime, { watched_on: d, rating: r || null, liked, rewatch, review, spoiler });
+      const s = await addLog(uid, anime, { watched_on: d, rating: r || null, liked, rewatch, review, spoiler, episode: Number(ep) > 0 ? Math.min(Number(ep), 5000) : null });
       toast(review.trim() ? "Review posted" : "Added to your diary");
       onSaved(s);
       onClose();
@@ -50,6 +53,13 @@ export default function LogModal({ uid, anime, initialRating, onClose, onSaved }
         <label className="ck"><input type="checkbox" checked={rewatch} onChange={(e) => setRewatch(e.target.checked)} /> I&apos;ve watched this before</label>
         <label htmlFor="lr">Review (optional)</label>
         <textarea id="lr" value={review} onChange={(e) => setReview(e.target.value)} placeholder="What did you think?" maxLength={8000} />
+        <div className="two">
+          <div>
+            <label htmlFor="lep">Watched up to episode</label>
+            <input id="lep" type="number" inputMode="numeric" min={1} max={episodes || 5000} value={ep} onChange={(e) => setEp(e.target.value)} placeholder={episodes ? `1–${episodes}` : "e.g. 12"} />
+          </div>
+          <p className="hint">Readers who haven&apos;t reached this episode will see your review blurred.</p>
+        </div>
         <label className="ck"><input type="checkbox" checked={spoiler} onChange={(e) => setSpoiler(e.target.checked)} /> Contains spoilers</label>
         <div className="acts">
           <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>

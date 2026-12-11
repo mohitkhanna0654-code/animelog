@@ -286,3 +286,124 @@ revoke execute on function public.handle_new_user() from public, anon, authentic
 revoke execute on function public.keep_owner() from public, anon, authenticated;
 revoke execute on function public.rate_limit() from public, anon, authenticated;
 revoke execute on function public.list_cap() from public, anon, authenticated;
+
+-- =====================================================================
+-- Fan features: episode progress (spoiler shield), episode ratings (heat strip), taste match.
+-- Safe to run again on an existing database.
+
+alter table public.anime_status add column if not exists progress smallint not null default 0; -- last episode watched
+alter table public.anime_status add column if not exists genres text[] not null default '{}';   -- copied from AniList for taste match
+alter table public.logs add column if not exists episode smallint;                               -- a review covers up to this episode
+
+do $$ begin
+  alter table public.anime_status drop constraint if exists anime_status_fan;
+  alter table public.anime_status add constraint anime_status_fan check (
+    progress between 0 and 5000 and cardinality(genres) <= 12
+    and char_length(array_to_string(genres, ',')) <= 300 and array_to_string(genres, ',') ~ '^[A-Za-z0-9 ,\-]*$');
+  alter table public.logs drop constraint if exists logs_episode;
+  alter table public.logs add constraint logs_episode check (episode is null or episode between 1 and 5000);
+end $$;
+
+-- One rating per person per episode.
+create table if not exists public.episode_ratings (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  anime_id int not null check (anime_id > 0),
+  episode smallint not null check (episode between 1 and 5000),
+  rating smallint not null check (rating between 1 and 10),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, anime_id, episode)
+);
+create index if not exists episode_ratings_anime on public.episode_ratings(anime_id, episode);
+alter table public.episode_ratings enable row level security;
+drop policy if exists "read" on public.episode_ratings;
+create policy "read" on public.episode_ratings for select using (true);
+drop policy if exists "own" on public.episode_ratings;
+create policy "own" on public.episode_ratings for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop trigger if exists keep_owner on public.episode_ratings;
+create trigger keep_owner before update on public.episode_ratings for each row execute function public.keep_owner();
+drop trigger if exists rate_limit on public.episode_ratings;
+create trigger rate_limit before insert on public.episode_ratings for each row execute function public.rate_limit();
+revoke insert, update, delete, truncate on public.episode_ratings from anon;
+
+-- Average rating per episode, for the heat strip on each anime page.
+create or replace function public.episode_heat(a int)
+returns table (episode smallint, avg_rating numeric, votes int)
+language sql stable security invoker set search_path = public as $$
+  select e.episode, round(avg(e.rating)::numeric, 2), count(*)::int
+  from public.episode_ratings e where e.anime_id = a
+  group by e.episode order by e.episode
+$$;
+
+-- How well an anime should suit the signed-in person, as a percentage.
+-- Blends two guesses: ratings from people whose taste is close to yours, and your own
+-- ratings of anime that share its genres. Needs at least 3 ratings from you.
+create or replace function public.anime_match(target int, tgenres text[] default '{}')
+returns table (pct int, basis text, n int)
+language plpgsql stable security invoker set search_path = public as $$
+declare
+  me uuid := auth.uid();
+  my_avg numeric; my_n int;
+  cf_pred numeric; cf_k int;
+  g_avg numeric; g_n int;
+  g_est numeric; w numeric; est numeric;
+begin
+  if me is null then return; end if;
+  select avg(s.rating), count(*) into my_avg, my_n
+    from public.anime_status s where s.user_id = me and s.rating is not null and s.anime_id <> target;
+  if my_n < 3 then return; end if;
+
+  -- people who rated this anime, weighted by how closely their other ratings match yours
+  with raters as (
+    select s.user_id, s.rating from public.anime_status s
+    where s.anime_id = target and s.rating is not null and s.user_id <> me
+    order by s.updated_at desc limit 300
+  ), sim as (
+    select r.rating::numeric tr,
+      (1 - avg(abs(o.rating - m.rating))::numeric / 9) * least(count(*), 10) / 10.0 wt
+    from raters r
+    join public.anime_status o on o.user_id = r.user_id and o.rating is not null and o.anime_id <> target
+    join public.anime_status m on m.user_id = me and m.anime_id = o.anime_id and m.rating is not null
+    group by r.user_id, r.rating
+    having count(*) >= 2
+  )
+  select sum(wt * tr) / nullif(sum(wt), 0), count(*) filter (where wt >= 0.3)
+    into cf_pred, cf_k from sim where wt > 0;
+
+  -- your ratings of anime sharing a genre, pulled toward your overall average when there are few
+  select avg(s.rating), count(*) into g_avg, g_n
+    from public.anime_status s
+    where s.user_id = me and s.rating is not null and s.anime_id <> target and s.genres && tgenres;
+  g_est := (coalesce(g_avg, my_avg) * g_n + my_avg * 3) / (g_n + 3);
+
+  w := case when cf_pred is null then 0 else least(cf_k, 10) / (least(cf_k, 10) + 3.0) end;
+  est := w * coalesce(cf_pred, 0) + (1 - w) * g_est;
+  pct := greatest(1, least(99, round(est * 10)::int));
+  if w >= 0.5 then basis := 'people'; n := cf_k; else basis := 'genres'; n := g_n; end if;
+  return next;
+end $$;
+
+-- How close your ratings are to someone else's, plus anime you both loved.
+create or replace function public.taste_compat(other uuid)
+returns table (pct int, shared int, both_loved jsonb)
+language sql stable security invoker set search_path = public as $$
+  with pairs as (
+    select a.anime_id, a.title, a.cover, a.rating ra, b.rating rb
+    from public.anime_status a
+    join public.anime_status b on b.anime_id = a.anime_id and b.user_id = other and b.rating is not null
+    where a.user_id = auth.uid() and a.rating is not null and other <> auth.uid()
+  )
+  select
+    case when count(*) = 0 then null
+      else round(((100 * (1 - avg(abs(ra - rb))::numeric / 9)) * count(*) + 50 * 3) / (count(*) + 3))::int end,
+    count(*)::int,
+    coalesce((select jsonb_agg(jsonb_build_object('id', t.anime_id, 'title', t.title, 'cover', t.cover))
+      from (select * from pairs where ra >= 8 and rb >= 8 order by ra + rb desc limit 4) t), '[]'::jsonb)
+  from pairs
+$$;
+
+grant execute on function public.episode_heat(int) to anon, authenticated;
+grant execute on function public.anime_match(int, text[]) to authenticated;
+grant execute on function public.taste_compat(uuid) to authenticated;
+revoke execute on function public.anime_match(int, text[]) from public, anon;
+revoke execute on function public.taste_compat(uuid) from public, anon;

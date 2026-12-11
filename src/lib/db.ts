@@ -11,11 +11,12 @@ const need = () => {
   return sb;
 };
 
-export async function saveStatus(uid: string, a: Mini, patch: Partial<Pick<Status, "watched" | "liked" | "watchlist" | "rating">>) {
+export async function saveStatus(uid: string, a: Mini, patch: Partial<Pick<Status, "watched" | "liked" | "watchlist" | "rating" | "progress">>) {
   const sb = need();
+  const genres = a.genres?.length ? { genres: a.genres.slice(0, 12) } : {};
   const { data, error } = await sb
     .from("anime_status")
-    .upsert({ user_id: uid, anime_id: a.id, title: a.title, cover: a.cover, ...patch, updated_at: new Date().toISOString() }, { onConflict: "user_id,anime_id" })
+    .upsert({ user_id: uid, anime_id: a.id, title: a.title, cover: a.cover, ...genres, ...patch, updated_at: new Date().toISOString() }, { onConflict: "user_id,anime_id" })
     .select()
     .single();
   if (error) throw error;
@@ -29,6 +30,7 @@ export type LogInput = {
   rewatch: boolean;
   review: string;
   spoiler: boolean;
+  episode: number | null;
 };
 
 export async function addLog(uid: string, a: Mini, l: LogInput) {
@@ -40,6 +42,7 @@ export async function addLog(uid: string, a: Mini, l: LogInput) {
   const patch: Partial<Status> = { watched: true, watchlist: false };
   if (l.rating) patch.rating = l.rating;
   if (l.liked) patch.liked = true;
+  if (l.episode) patch.progress = l.episode;
   return saveStatus(uid, a, patch);
 }
 
@@ -54,4 +57,14 @@ export async function toggle(table: "review_likes" | "list_likes" | "follows", r
     const { error } = await q;
     if (error) throw error;
   }
+}
+
+// Rate one episode (1–10, half stars), or clear the rating with null.
+export async function rateEpisode(uid: string, animeId: number, episode: number, rating: number | null) {
+  const sb = need();
+  const q = rating
+    ? sb.from("episode_ratings").upsert({ user_id: uid, anime_id: animeId, episode, rating, updated_at: new Date().toISOString() }, { onConflict: "user_id,anime_id,episode" })
+    : sb.from("episode_ratings").delete().eq("user_id", uid).eq("anime_id", animeId).eq("episode", episode);
+  const { error } = await q;
+  if (error) throw error;
 }
