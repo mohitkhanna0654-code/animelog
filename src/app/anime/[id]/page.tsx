@@ -45,12 +45,12 @@ export default async function AnimePage({ params }: Props) {
 
   return (
     <>
-      <div className="ad-top" aria-hidden="true">
+      <div className="anime-top" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={a.banner || a.cover} alt="" className={a.banner ? "banner" : ""} />
+        <img src={a.banner || a.cover} alt="" className={a.banner ? "wide" : ""} />
       </div>
       <div className="wrap">
-        <div className="ad">
+        <div className="anime-head">
           <div>
             <div className="pc"><PosterImg title={a.title} cover={a.cover} eager /><span className="vf" /></div>
             <CommunityRatings animeId={a.id} />
