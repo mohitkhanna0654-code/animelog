@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Newsreader, Zilla_Slab } from "next/font/google";
+import localFont from "next/font/local";
 import Link from "next/link";
 import { connection } from "next/server";
 import AuthProvider from "@/components/AuthProvider";
@@ -10,6 +11,14 @@ import "./globals.css";
 const display = Bricolage_Grotesque({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--f-d" });
 const serif = Newsreader({ subsets: ["latin"], style: ["normal", "italic"], weight: ["400"], variable: "--f-s" });
 // Buttons, menu and small labels: slab serif.
+// Baskervville (SIL OFL), used in the anime page's side panel.
+const bask = localFont({
+  src: [
+    { path: "./fonts/Baskervville-Regular.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/Baskervville-Italic.ttf", weight: "400", style: "italic" },
+  ],
+  variable: "--f-b",
+});
 const mono = Zilla_Slab({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--f-m" });
 
 export const metadata: Metadata = {
@@ -24,7 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // (AniList data is still cached for an hour in src/lib/anilist.ts.)
   await connection();
   return (
-    <html lang="en" className={`${display.variable} ${serif.variable} ${mono.variable}`}>
+    <html lang="en" className={`${display.variable} ${serif.variable} ${mono.variable} ${bask.variable}`}>
       <body>
         <AuthProvider>
           <ToastProvider>
