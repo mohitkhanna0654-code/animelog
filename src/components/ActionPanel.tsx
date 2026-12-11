@@ -48,18 +48,23 @@ export default function ActionPanel({ anime, episodes, hasTrailer }: { anime: Mi
 
   if (ready && !user)
     return (
+      <div className="pwrap">
+      <Corners />
       <div className="panel">
         <div className="rate">
           <p style={{ margin: "4px 0 12px" }}>Sign in to log, rate or review this anime.</p>
           <Link href={signin} className="btn go">Sign in</Link>
         </div>
-        <button className="rowbtn share" onClick={() => setModal("story")}>↗ Share to story</button>
-        {hasTrailer && <a className="rowbtn" href="#trailer">▶ Watch trailer</a>}
+        <button className="rowbtn share" onClick={() => setModal("story")}><Row ic="↗" tx="Share to story" /></button>
+        {hasTrailer && <a className="rowbtn play" href="#trailer"><Row ic="▶" tx="Watch trailer" /></a>}
         {modal === "story" && <StoryMaker anime={anime} episodes={episodes} onClose={() => setModal("")} />}
+      </div>
       </div>
     );
 
   return (
+    <div className="pwrap">
+    <Corners />
     <div className="panel">
       <div className="acts3">
         <button className={`w ${st?.watched ? "on" : ""}`} aria-pressed={!!st?.watched}
@@ -78,14 +83,25 @@ export default function ActionPanel({ anime, episodes, hasTrailer }: { anime: Mi
         <div className="mono" style={{ marginBottom: 6 }}>{st?.rating ? "Your rating" : "Rate"}</div>
         <StarInput value={st?.rating || 0} onChange={(v) => set({ rating: v || null, ...(v ? { watched: true } : {}) }, v ? "Rating saved" : "Rating removed")} />
       </div>
-      <button className="rowbtn" onClick={() => setModal("log")}>Review or log…</button>
-      <button className="rowbtn" onClick={() => setModal("lists")}>Add to lists…</button>
-      <button className="rowbtn share" onClick={() => setModal("story")}>↗ Share to story</button>
-      {hasTrailer && <a className="rowbtn" href="#trailer">▶ Watch trailer</a>}
+      <button className="rowbtn" onClick={() => setModal("log")}><Row ic="✎" tx="Review or log…" /></button>
+      <button className="rowbtn" onClick={() => setModal("lists")}><Row ic="+" tx="Add to lists…" /></button>
+      <button className="rowbtn share" onClick={() => setModal("story")}><Row ic="↗" tx="Share to story" /></button>
+      {hasTrailer && <a className="rowbtn play" href="#trailer"><Row ic="▶" tx="Watch trailer" /></a>}
 
       {modal === "log" && user && <LogModal uid={user.id} anime={anime} initialRating={st?.rating || 0} onClose={() => setModal("")} onSaved={setSt} />}
       {modal === "lists" && user && <ListPicker uid={user.id} anime={anime} onClose={() => setModal("")} />}
       {modal === "story" && <StoryMaker anime={anime} episodes={episodes} rating={st?.rating || 0} onClose={() => setModal("")} />}
     </div>
+    </div>
   );
+}
+
+// Animated HUD corner ticks around the panel (decorative).
+function Corners() {
+  return <span className="pcorners" aria-hidden="true"><i /><i /><i /><i /></span>;
+}
+
+// Row button content: icon and label animate separately on hover.
+function Row({ ic, tx }: { ic: string; tx: string }) {
+  return <><span className="ic" aria-hidden="true">{ic}</span><span className="tx">{tx}</span></>;
 }

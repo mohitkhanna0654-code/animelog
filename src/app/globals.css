@@ -170,9 +170,47 @@ a.pc:hover .vf { opacity: 1 }
 .panel .rate { padding: 14px; text-align: center; border-bottom: 1px solid var(--s3) }
 .panel .rowbtn { display: block; width: 100%; background: none; border: 0; border-bottom: 1px solid var(--s3); padding: 14px; cursor: pointer; font: 600 13px var(--fm); letter-spacing: .12em; text-transform: uppercase; color: var(--hi); text-align: center }
 .panel .rowbtn:last-child { border-bottom: 0 }
-.panel .rowbtn:hover { background: var(--s2); color: var(--ac2) }
+.panel .rowbtn:hover { color: var(--ac2) }
 .panel .rowbtn.share { background: var(--ac); color: var(--on) }
-.panel .rowbtn.share:hover { filter: brightness(1.05); color: var(--on) }
+.panel .rowbtn.share:hover { color: var(--on) }
+/* side panel motion: spring entrance, staggered rows, HUD corners, hover sweeps (solid colours only) */
+.pwrap { position: relative; animation: pin .8s var(--spr) both }
+@keyframes pin { from { opacity: 0; transform: translateY(28px) scale(.97) } }
+.panel > * { animation: rise .6s var(--spr) both }
+.panel > :nth-child(1) { animation-delay: .15s } .panel > :nth-child(2) { animation-delay: .25s } .panel > :nth-child(3) { animation-delay: .35s }
+.panel > :nth-child(4) { animation-delay: .45s } .panel > :nth-child(5) { animation-delay: .55s } .panel > :nth-child(6) { animation-delay: .65s }
+@keyframes rise { from { opacity: 0; transform: translateY(14px) } }
+.pcorners { position: absolute; inset: -9px; pointer-events: none }
+.pcorners i { position: absolute; width: 14px; height: 14px; border: 0 solid var(--ac2); animation: cin .7s .55s var(--spr) both; transition: transform .4s var(--spr) }
+.pcorners i:nth-child(1) { left: 0; top: 0; border-width: 1.5px 0 0 1.5px; --dx: 10px; --dy: 10px }
+.pcorners i:nth-child(2) { right: 0; top: 0; border-width: 1.5px 1.5px 0 0; --dx: -10px; --dy: 10px }
+.pcorners i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 1.5px 1.5px; --dx: 10px; --dy: -10px }
+.pcorners i:nth-child(4) { right: 0; bottom: 0; border-width: 0 1.5px 1.5px 0; --dx: -10px; --dy: -10px }
+@keyframes cin { from { opacity: 0; transform: translate(var(--dx), var(--dy)) } }
+.pwrap:hover .pcorners i { transform: translate(calc(var(--dx) * -.4), calc(var(--dy) * -.4)) }
+.panel .rowbtn { position: relative; overflow: hidden; isolation: isolate; transition: color .25s }
+.panel .rowbtn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--s2); transform: scaleX(0); transform-origin: left; transition: transform .45s cubic-bezier(.7, 0, .2, 1) }
+.panel .rowbtn.share::before { background: #6646f5 }
+.panel .rowbtn:hover::before { transform: scaleX(1) }
+.panel .rowbtn:active { transform: scale(.985) }
+.panel .rowbtn .ic { display: inline-block; margin-right: 8px; transition: transform .4s var(--spr) }
+.panel .rowbtn .tx { display: inline-block; transition: transform .4s var(--spr), letter-spacing .4s var(--spr) }
+.panel .rowbtn:hover .tx { letter-spacing: .16em }
+.panel .rowbtn:hover .ic { transform: translateX(-3px) scale(1.15) }
+.panel .rowbtn.share .ic { animation: nudge 3.2s 1.6s ease-in-out infinite }
+.panel .rowbtn.share:hover .ic { animation: none; transform: translate(4px, -4px) scale(1.2) }
+@keyframes nudge { 0%, 78%, 100% { transform: none } 86% { transform: translate(4px, -4px) } 92% { transform: translate(-1px, 1px) } }
+.panel .rowbtn.play:hover .ic { animation: beat .9s ease-in-out infinite }
+@keyframes beat { 50% { transform: scale(1.3) } }
+.panel .btn.go { transition: transform .35s var(--spr), box-shadow .35s; animation: ring 2.8s 1.4s infinite }
+.panel .btn.go:hover { transform: translateY(-3px); box-shadow: 0 10px 24px #7b5cff66; animation: none }
+.panel .btn.go:active { transform: scale(.95) }
+@keyframes ring { 0% { box-shadow: 0 0 0 0 #7b5cff99 } 70%, 100% { box-shadow: 0 0 0 14px #7b5cff00 } }
+.panel .acts3 button svg { transition: transform .35s var(--spr) }
+.panel .acts3 button:hover svg { transform: translateY(-3px) }
+.panel .acts3 button:active svg { transform: scale(.8) }
+.panel .acts3 button.on svg { animation: pop .5s var(--spr) }
+@keyframes pop { 40% { transform: scale(1.4) } }
 /* side panel in Baskervville (one weight, so no faux bold) */
 .panel, .panel :is(button, a, .btn, .mono, .rowbtn, .acts3 button) { font-family: var(--fb); font-weight: 400 }
 .panel .rate { font-size: 17px; line-height: 1.4 }
