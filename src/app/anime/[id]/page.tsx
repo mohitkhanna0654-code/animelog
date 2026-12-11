@@ -9,6 +9,7 @@ import Trailer from "@/components/Trailer";
 import ActionPanel from "@/components/ActionPanel";
 import CommunityRatings from "@/components/CommunityRatings";
 import RecentReviews from "@/components/RecentReviews";
+import { panelColors } from "@/lib/color";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -77,7 +78,7 @@ export default async function AnimePage({ params }: Props) {
               </div>
             )}
           </div>
-          <div className="side">
+          <div className="side" style={panelColors(a.color)}>
             <ActionPanel anime={mini} episodes={a.episodes} hasTrailer={!!a.trailer} />
           </div>
         </div>
