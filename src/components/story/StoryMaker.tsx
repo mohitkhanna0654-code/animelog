@@ -166,7 +166,7 @@ export default function StoryMaker({ anime, episodes, rating = 0, picks, picksTi
               <input id="sn" value={note} maxLength={60} onChange={(e) => setNote(e.target.value)} placeholder="the soundtrack is unreal" />
             </>
           )}
-          {shown === "finished" && (
+          {(shown === "finished" || shown === "score") && (
             <>
               <label htmlFor="sq">Your take</label>
               <textarea id="sq" value={quote} maxLength={200} onChange={(e) => setQuote(e.target.value)} placeholder="I cried at every single episode." style={{ minHeight: 80 }} />

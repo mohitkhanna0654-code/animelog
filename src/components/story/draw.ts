@@ -1,4 +1,4 @@
-/* Draws the five Instagram story styles on a 1080×1920 canvas.
+/* Draws the six Instagram story styles on a 1080×1920 canvas.
    Everything is drawn by hand (no html-to-image) so it looks the same on iPhone Safari, Android and desktop. */
 import { imgProxy } from "@/lib/utils";
 
@@ -24,11 +24,12 @@ export type StoryData = {
   weekLabel?: string;
 };
 
-export type StyleId = "now" | "finished" | "top4" | "polaroid" | "receipt";
+export type StyleId = "now" | "finished" | "score" | "top4" | "polaroid" | "receipt";
 
 export const STYLES: { id: StyleId; name: string; hint: string }[] = [
   { id: "now", name: "Now watching", hint: "blurred poster · episode progress" },
-  { id: "finished", name: "Just finished", hint: "rating + your review" },
+  { id: "finished", name: "Just finished", hint: "frosted glass card" },
+  { id: "score", name: "Big score", hint: "the rating is the hero" },
   { id: "top4", name: "My top 4", hint: "numbered poster grid" },
   { id: "polaroid", name: "Polaroid picks", hint: "scrapbook recs" },
   { id: "receipt", name: "Weekly receipt", hint: "your week as a receipt" },
@@ -98,6 +99,41 @@ function blurred(img: HTMLImageElement, w: number, h: number, amount = 40) {
     src = cv; sw = tw; sh = th;
   }
   return src as HTMLCanvasElement;
+}
+
+/** A clear accent colour taken from the poster itself (its most colourful pixels), so no story is stuck on one brand colour. */
+function accent(img: HTMLImageElement | null, fallback = "#ffffff") {
+  if (!img) return fallback;
+  try {
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 24;
+    const cx = cv.getContext("2d", { willReadFrequently: true })!;
+    cx.drawImage(img, 0, 0, 24, 24);
+    const px = cx.getImageData(0, 0, 24, 24).data;
+    let r = 0, g = 0, b = 0, wsum = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]);
+      const w = (mx - mn) ** 2 * (mx > 40 ? 1 : 0.1) + 1;
+      r += px[i] * w; g += px[i + 1] * w; b += px[i + 2] * w; wsum += w;
+    }
+    r /= wsum * 255; g /= wsum * 255; b /= wsum * 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    if (d < 0.08) return fallback; // grey poster: keep white
+    let h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h *= 60;
+    return `hsl(${Math.round(h)} 85% 70%)`;
+  } catch {
+    return fallback; // image without CORS: canvas would be tainted
+  }
+}
+
+/** Full-bleed blurred poster with a dark wash on top. */
+function backdrop(c: C, img: HTMLImageElement | null, amount: number, shade: number) {
+  c.fillStyle = "#121117";
+  c.fillRect(0, 0, W, H);
+  if (img) c.drawImage(blurred(img, W, H, amount), -80, -80, W + 160, H + 160);
+  c.fillStyle = `rgba(8,8,12,${shade})`;
+  c.fillRect(0, 0, W, H);
 }
 
 function poster(c: C, img: HTMLImageElement | null, title: string, x: number, y: number, w: number, h: number, rot = 0, radius = 18, f?: Fonts) {
@@ -233,7 +269,7 @@ async function drawNow(c: C, d: StoryData, f: Fonts) {
       c.fillStyle = "rgba(255,255,255,.25)";
       c.fill();
       rr(c, 90, y + 30, Math.max(14, ((W - 180) * Math.min(d.episode, d.episodes)) / d.episodes), 14, 7);
-      c.fillStyle = "#7b5cff";
+      c.fillStyle = accent(img);
       c.fill();
     }
     y += 110;
@@ -251,41 +287,118 @@ async function drawNow(c: C, d: StoryData, f: Fonts) {
 async function drawFinished(c: C, d: StoryData, f: Fonts) {
   const a = d.anime!;
   const img = await loadImg(a.cover);
-  c.fillStyle = "#7b5cff";
-  c.fillRect(0, 0, W, H);
+  backdrop(c, img, 50, 0.22);
   progressBars(c);
-  poster(c, img, a.title, 280, 120, 520, 780, 4, 22, f);
-  let y = 1040;
-  text(c, "JUST FINISHED", 90, y, `500 32px ${f.m}`, "#ffffffcc", "left", 6);
+  // measure the card's text first so the glass hugs it
+  const cx = 70, cw = W - 140, x = cx + 60, max = cw - 120;
+  c.font = `800 84px ${f.d}`;
+  const tl = wrap(c, a.title, max, 2);
+  c.font = `italic 400 50px ${f.s}`;
+  const ql = d.quote ? wrap(c, `“${d.quote}”`, max, 5) : [];
+  const ch = 100 + tl.length * 88 + (d.rating ? 100 : 0) + (ql.length ? 30 + ql.length * 62 : 0) + 190;
+  const cy = H - 120 - ch;
+  const ph = Math.min(820, cy - 190), pw = Math.round(ph * 0.686);
+  poster(c, img, a.title, (W - pw) / 2, 130 + (cy - 130 - ph) / 2 - 10, pw, ph, 0, 20, f);
+  // frosted glass card: a sharper-blurred copy of the backdrop, clipped to the card
+  c.save();
+  c.shadowColor = "rgba(0,0,0,.35)";
+  c.shadowBlur = 60;
+  c.shadowOffsetY = 20;
+  rr(c, cx, cy, cw, ch, 36);
+  c.fillStyle = "rgba(18,16,22,.5)";
+  c.fill();
+  c.restore();
+  c.save();
+  rr(c, cx, cy, cw, ch, 36);
+  c.clip();
+  if (img) {
+    c.globalAlpha = 0.5;
+    c.drawImage(blurred(img, W, H, 90), -80, -80, W + 160, H + 160);
+    c.globalAlpha = 1;
+  }
+  c.fillStyle = "rgba(18,16,22,.42)";
+  c.fillRect(cx, cy, cw, ch);
+  const sheen = c.createLinearGradient(0, cy, 0, cy + 200);
+  sheen.addColorStop(0, "rgba(255,255,255,.10)");
+  sheen.addColorStop(1, "rgba(255,255,255,0)");
+  c.fillStyle = sheen;
+  c.fillRect(cx, cy, cw, 200);
+  c.restore();
+  rr(c, cx, cy, cw, ch, 36);
+  c.strokeStyle = "rgba(255,255,255,.22)";
+  c.lineWidth = 2;
+  c.stroke();
+
+  let y = cy + 100;
+  const tags = ["JUST FINISHED", d.liked && "♥ LIKED", d.rewatch && "REWATCH"].filter(Boolean).join("  ·  ");
+  text(c, tags, x, y, `500 28px ${f.m}`, "rgba(255,255,255,.75)", "left", 6);
   y += 100;
-  c.font = `800 96px ${f.d}`;
-  wrap(c, a.title, W - 180, 2).forEach((l) => {
-    text(c, l, 90, y, `800 96px ${f.d}`, "#fff");
-    y += 96;
+  tl.forEach((l) => {
+    text(c, l, x, y, `800 84px ${f.d}`, "#fff");
+    y += 88;
   });
   if (d.rating) {
-    stars(c, d.rating, 90, y + 30, 46, 22, "#fff", "rgba(255,255,255,.25)");
-    y += 110;
-  }
-  const tags = [d.liked && "♥ LIKED", d.rewatch && "REWATCH"].filter(Boolean).join(" · ");
-  if (tags) {
-    text(c, tags, 90, y + 20, `500 30px ${f.m}`, "#ffffffcc", "left", 5);
-    y += 60;
+    stars(c, d.rating, x, y + 14, 36, 18, "#fff", "rgba(255,255,255,.25)");
+    y += 100;
   }
   if (d.quote) {
-    y += 50;
-    c.font = `italic 400 58px ${f.s}`;
-    wrap(c, `“${d.quote}”`, W - 180, Math.max(1, Math.floor((H - 200 - y) / 68))).forEach((l) => {
-      text(c, l, 90, y, `italic 400 58px ${f.s}`, "#fff");
+    y += 30;
+    ql.forEach((l) => {
+      text(c, l, x, y, `italic 400 50px ${f.s}`, "#fff");
+      y += 62;
+    });
+  }
+  footer(c, f, d.handle, "rgba(255,255,255,.65)", cy + ch - 60, "left", x);
+}
+
+async function drawScore(c: C, d: StoryData, f: Fonts) {
+  const a = d.anime!;
+  const img = await loadImg(a.cover);
+  const tint = accent(img);
+  backdrop(c, img, 90, 0.72);
+  progressBars(c);
+  const tags = ["JUST FINISHED", d.liked && "♥ LIKED", d.rewatch && "REWATCH"].filter(Boolean).join("  ·  ");
+  c.font = `800 88px ${f.d}`;
+  const tl = wrap(c, a.title, W - 180, 3);
+  c.font = `italic 400 56px ${f.s}`;
+  const ql = d.quote ? wrap(c, `“${d.quote}”`, W - 180, 4) : [];
+  const block = 120 + tl.length * 92 + 640 + (ql.length ? 60 + ql.length * 68 : 0);
+  let y = Math.max(200, (H - block) / 2 + 40);
+  text(c, tags, 90, y, `500 30px ${f.m}`, "rgba(255,255,255,.7)", "left", 6);
+  y += 120;
+  tl.forEach((l) => {
+    text(c, l, 90, y, `800 88px ${f.d}`, "#fff");
+    y += 92;
+  });
+  const top = y - 30;
+  poster(c, img, a.title, 90, top, 420, 610, 0, 18, f);
+  const sx = 570;
+  if (d.rating) {
+    const n = (d.rating / 2).toFixed(1);
+    text(c, n, sx - 10, top + 370, `800 230px ${f.d}`, "#fff", "left", -8);
+    c.font = `800 230px ${f.d}`;
+    const nw = c.measureText(n).width - 8 * n.length;
+    text(c, "/5", sx - 10 + nw + 14, top + 360, `500 52px ${f.m}`, "rgba(255,255,255,.55)");
+    stars(c, d.rating, sx, top + 450, 30, 14, tint, "rgba(255,255,255,.2)");
+  } else {
+    text(c, "NO RATING", sx, top + 300, `500 34px ${f.m}`, "rgba(255,255,255,.6)", "left", 5);
+  }
+  c.fillStyle = tint;
+  c.fillRect(sx, top + 530, 90, 6);
+  y = top + 610 + 110;
+  if (ql.length) {
+    ql.forEach((l) => {
+      text(c, l, 90, y, `italic 400 56px ${f.s}`, "#fff");
       y += 68;
     });
   }
-  footer(c, f, d.handle, "#ffffffb0");
+  footer(c, f, d.handle, "rgba(255,255,255,.6)");
 }
 
 async function drawTop4(c: C, d: StoryData, f: Fonts) {
   const items = (d.top || []).slice(0, 4);
   const imgs = await Promise.all(items.map((p) => loadImg(p.cover)));
+  const tint = accent(imgs.find(Boolean) || null);
   c.fillStyle = "#0b0b10";
   c.fillRect(0, 0, W, H);
   progressBars(c);
@@ -296,17 +409,17 @@ async function drawTop4(c: C, d: StoryData, f: Fonts) {
   let size = 110;
   c.font = `800 ${size}px ${f.d}`;
   while (size > 56 && Math.max(...lines.map((l) => c.measureText(l).width)) > W - 180) c.font = `800 ${(size -= 4)}px ${f.d}`;
-  lines.forEach((l, i) => text(c, l, 90, 290 + i * size, `800 ${size}px ${f.d}`, i ? "#9a82ff" : "#fff"));
+  lines.forEach((l, i) => text(c, l, 90, 290 + i * size, `800 ${size}px ${f.d}`, i ? tint : "#fff"));
   const pw = 420, ph = 630, gx = 60, x0 = (W - 2 * pw - gx) / 2, y0 = 480;
   items.forEach((p, i) => {
     const x = x0 + (i % 2) * (pw + gx), y = y0 + Math.floor(i / 2) * (ph + 110);
     poster(c, imgs[i], p.title, x, y, pw, ph, 0, 16, f);
     c.beginPath();
     c.arc(x + 6, y + 6, 40, 0, Math.PI * 2);
-    c.fillStyle = "#7b5cff";
+    c.fillStyle = "#fff";
     c.fill();
-    text(c, String(i + 1), x + 6, y + 22, `800 46px ${f.d}`, "#fff", "center");
-    if (p.rating) stars(c, p.rating, x + 4, y + ph + 42, 17, 8, "#9a82ff", "rgba(255,255,255,.15)");
+    text(c, String(i + 1), x + 6, y + 22, `800 46px ${f.d}`, "#0b0b10", "center");
+    if (p.rating) stars(c, p.rating, x + 4, y + ph + 42, 17, 8, tint, "rgba(255,255,255,.15)");
     else {
       c.font = `600 30px ${f.d}`;
       text(c, wrap(c, p.title, pw, 1)[0], x, y + ph + 52, `600 30px ${f.d}`, "#c9c5d3");
@@ -352,7 +465,7 @@ async function drawPolaroid(c: C, d: StoryData, f: Fonts) {
     c.font = `italic 400 46px ${f.s}`;
     text(c, wrap(c, p.title, w - 60, 1)[0], 0, h / 2 - 50, `italic 400 46px ${f.s}`, "#2b2730", "center");
     c.rotate((-4 * Math.PI) / 180);
-    c.fillStyle = "rgba(123,92,255,.85)";
+    c.fillStyle = "rgba(214,200,172,.82)";
     c.fillRect(-70, -h / 2 - 26, 140, 52);
     c.restore();
   });
@@ -362,8 +475,7 @@ async function drawPolaroid(c: C, d: StoryData, f: Fonts) {
 async function drawReceipt(c: C, d: StoryData, f: Fonts) {
   const items = (d.week || []).slice(0, 7);
   const imgs = await Promise.all(items.map((p) => loadImg(p.cover)));
-  c.fillStyle = "#7b5cff";
-  c.fillRect(0, 0, W, H);
+  backdrop(c, imgs.find(Boolean) || null, 60, 0.45);
   progressBars(c);
   const rowH = 132;
   const ph = 520 + items.length * rowH + 420;
@@ -416,7 +528,7 @@ async function drawReceipt(c: C, d: StoryData, f: Fonts) {
     c.font = `600 38px ${f.d}`;
     text(c, wrap(c, p.title, pw - 420, 1)[0], tx + 100, y + 48, `600 38px ${f.d}`, ink);
     text(c, (p.day || "").toUpperCase(), tx + 100, y + 92, `500 26px ${f.m}`, soft, "left", 4);
-    if (p.rating) stars(c, p.rating, px + pw - 60, y + 52, 18, 6, "#7b5cff", "#e4def5", "right");
+    if (p.rating) stars(c, p.rating, px + pw - 60, y + 52, 18, 6, ink, "#e2dfe6", "right");
     y += rowH;
   });
   dash(y);
@@ -459,13 +571,14 @@ export async function drawStory(canvas: HTMLCanvasElement, style: StyleId, d: St
   c.clearRect(0, 0, W, H);
   if (style === "now") await drawNow(c, d, f);
   else if (style === "finished") await drawFinished(c, d, f);
+  else if (style === "score") await drawScore(c, d, f);
   else if (style === "top4") await drawTop4(c, d, f);
   else if (style === "polaroid") await drawPolaroid(c, d, f);
   else await drawReceipt(c, d, f);
 }
 
 export function canDraw(style: StyleId, d: StoryData) {
-  if (style === "now" || style === "finished") return !!d.anime;
+  if (style === "now" || style === "finished" || style === "score") return !!d.anime;
   if (style === "top4") return !!d.top?.length;
   if (style === "polaroid") return !!d.picks?.length;
   return !!d.week?.length;
