@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { plural } from "@/lib/utils";
+import Icon from "@/components/Icon";
 
 export default function CommunityRatings({ animeId }: { animeId: number }) {
   const sb = supabase();
@@ -23,7 +24,7 @@ export default function CommunityRatings({ animeId }: { animeId: number }) {
   const max = Math.max(1, ...bins);
   return (
     <div style={{ marginTop: 18 }}>
-      <div className="mono">◉ {d.watched} · ♥ {d.liked}</div>
+      <div className="mono cnt"><Icon name="eye" size={14} /> {d.watched} · <Icon name="heart" size={14} /> {d.liked}</div>
       <div className="avgbox">
         <div style={{ flex: 1 }}>
           <div className="mono">Ratings</div>

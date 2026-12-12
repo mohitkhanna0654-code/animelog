@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Card } from "@/lib/anilist";
 import { fmtFormat } from "@/lib/utils";
+import Icon from "@/components/Icon";
 
 /* Trending reel: blurred official poster as the background, title slams in, auto-advances. */
 export default function Hero({ items, synopses }: { items: Card[]; synopses: Record<number, string> }) {
@@ -44,7 +45,7 @@ export default function Hero({ items, synopses }: { items: Card[]; synopses: Rec
           {synopses[h.id] && <p className="syn slam" style={{ animationDelay: ".16s" }}>{synopses[h.id]}</p>}
           <div className="acts slam" style={{ animationDelay: ".24s" }}>
             <Link href={`/anime/${h.id}`} className="btn">View {h.format === "MOVIE" ? "film" : "series"}</Link>
-            <Link href={`/anime/${h.id}#trailer`} className="btn alt">▶ Trailer</Link>
+            <Link href={`/anime/${h.id}#trailer`} className="btn alt"><Icon name="play" size={14} /> Trailer</Link>
           </div>
           <div className="dots" role="tablist">
             {items.map((x, k) => (

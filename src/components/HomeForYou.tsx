@@ -6,6 +6,7 @@ import type { Log, Status } from "@/lib/types";
 import { stars } from "@/lib/utils";
 import { useAuth } from "./AuthProvider";
 import Poster from "./Poster";
+import Icon from "@/components/Icon";
 
 /* Signed out: the LOG / RATE / LIST welcome. Signed in: friends' latest and your watchlist. */
 export default function HomeForYou() {
@@ -20,7 +21,7 @@ export default function HomeForYou() {
       const { data: f } = await sb.from("follows").select("following_id").eq("follower_id", user.id);
       const ids = (f || []).map((r) => r.following_id);
       if (ids.length) {
-        const { data } = await sb.from("logs").select("*, profiles(handle,name,avatar_url)").in("user_id", ids).order("created_at", { ascending: false }).limit(12);
+        const { data } = await sb.from("logs").select("*, profiles!logs_user_id_fkey(handle,name,avatar_url)").in("user_id", ids).order("created_at", { ascending: false }).limit(12);
         setFriends((data as Log[]) || []);
       }
       const { data: w } = await sb.from("anime_status").select("*").eq("user_id", user.id).eq("watchlist", true).order("updated_at", { ascending: false }).limit(12);
@@ -55,7 +56,7 @@ export default function HomeForYou() {
           <div className="row">
             {friends.map((l) => (
               <Poster key={l.id} a={{ id: l.anime_id, title: l.title, cover: l.cover }}
-                sub={<><span className="t">{l.profiles?.name || l.profiles?.handle}</span><span className="stars">{stars(l.rating)}{l.liked ? " ♥" : ""}</span></>} />
+                sub={<><span className="t">{l.profiles?.name || l.profiles?.handle}</span><span className="stars">{stars(l.rating)}{l.liked ? <> <Icon name="heart" size={12} fill /></> : null}</span></>} />
             ))}
           </div>
         </>

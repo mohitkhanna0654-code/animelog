@@ -11,6 +11,7 @@ import Avatar from "@/components/Avatar";
 import Poster from "@/components/Poster";
 import StoryMaker from "@/components/story/StoryMaker";
 import { useToast } from "@/components/Toast";
+import Icon from "@/components/Icon";
 
 export default function ListPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -26,13 +27,13 @@ export default function ListPage({ params }: { params: Promise<{ id: string }> }
 
   useEffect(() => {
     if (!sb || !valid) return;
-    sb.from("lists").select("*, profiles(handle,name,avatar_url), list_items(*)").eq("id", id).maybeSingle().then(({ data }) => setL((data as List) || null));
+    sb.from("lists").select("*, profiles!lists_user_id_fkey(handle,name,avatar_url), list_items(*)").eq("id", id).maybeSingle().then(({ data }) => setL((data as List) || null));
     sb.from("list_likes").select("user_id").eq("list_id", id).then(({ data }) => setLikes((data || []).map((r) => r.user_id)));
   }, [sb, id, valid]);
 
-  if (!sb || !valid) return <div className="wrap"><p className="empty" style={{ marginTop: 40 }}>This list doesn&apos;t exist or is private.</p></div>;
+  if (!sb || !valid) return <div className="wrap"><h1 className="pagehead">List not found</h1><p className="empty">This list doesn&apos;t exist or is private.</p></div>;
   if (l === undefined) return <div className="wrap"><p className="mono" style={{ marginTop: 40 }}>Loading…</p></div>;
-  if (!l) return <div className="wrap"><p className="empty" style={{ marginTop: 40 }}>This list doesn&apos;t exist or is private.</p></div>;
+  if (!l) return <div className="wrap"><h1 className="pagehead">List not found</h1><p className="empty">This list doesn&apos;t exist or is private.</p></div>;
   const items = (l.list_items || []).slice().sort((a, b) => a.position - b.position);
   const mine = user?.id === l.user_id;
   const liked = !!user && likes.includes(user.id);
@@ -60,8 +61,8 @@ export default function ListPage({ params }: { params: Promise<{ id: string }> }
         {p && <div className="by" style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}><Avatar name={p.name || p.handle} url={p.avatar_url} size={26} /><Link href={`/u/${p.handle}`}>{p.name || p.handle}</Link></div>}
         {l.description && <p className="serif" style={{ marginTop: 14, maxWidth: 720, color: "#e2deea" }}>{l.description}</p>}
         <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
-          <button className={`btn sm ${liked ? "on" : ""}`} onClick={like}>♥ {likes.length} {likes.length === 1 ? "like" : "likes"}</button>
-          {items.length > 0 && <button className="btn sm grad" onClick={() => setStory(true)}>↗ Share to story</button>}
+          <button className={`btn sm ${liked ? "on" : ""}`} onClick={like}><Icon name="heart" size={14} fill={liked} /> {likes.length} {likes.length === 1 ? "like" : "likes"}</button>
+          {items.length > 0 && <button className="btn sm grad" onClick={() => setStory(true)}><Icon name="share" size={15} /> Share to story</button>}
           {mine && <Link className="btn sm" href={`/list/new?edit=${l.id}`}>Edit</Link>}
           {mine && <button className="btn sm danger" onClick={del}>Delete</button>}
         </div>

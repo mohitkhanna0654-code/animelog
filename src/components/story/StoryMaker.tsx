@@ -7,6 +7,7 @@ import { useAuth } from "../AuthProvider";
 import Modal from "../Modal";
 import { useToast } from "../Toast";
 import { canDraw, drawStory, STYLES, type Pick, type StoryData, type StyleId } from "./draw";
+import Icon from "@/components/Icon";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -170,7 +171,7 @@ export default function StoryMaker({ anime, episodes, rating = 0, picks, picksTi
             <>
               <label htmlFor="sq">Your take</label>
               <textarea id="sq" value={quote} maxLength={200} onChange={(e) => setQuote(e.target.value)} placeholder="I cried at every single episode." style={{ minHeight: 80 }} />
-              <label className="ck"><input type="checkbox" checked={liked} onChange={(e) => setLiked(e.target.checked)} /> ♥ Liked</label>
+              <label className="ck"><input type="checkbox" checked={liked} onChange={(e) => setLiked(e.target.checked)} /> <Icon name="heart" size={15} /> Liked</label>
               <label className="ck"><input type="checkbox" checked={rewatch} onChange={(e) => setRewatch(e.target.checked)} /> Rewatch</label>
               <label>Stars (1–10 half stars)</label>
               <input type="range" min={0} max={10} value={stars} onChange={(e) => setStars(Number(e.target.value))} aria-label="Rating" />
@@ -193,8 +194,8 @@ export default function StoryMaker({ anime, episodes, rating = 0, picks, picksTi
           {shown === "receipt" && <p className="mono" style={{ marginTop: 8 }}>Your diary from the last 7 days.</p>}
 
           <div className="acts" style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
-            {isPhone && <button className="btn grad" onClick={share} disabled={busy}>↗ Share to Instagram</button>}
-            <button className={`btn ${isPhone ? "" : "go"}`} onClick={save} disabled={busy}>⤓ Save image</button>
+            {isPhone && <button className="btn grad" onClick={share} disabled={busy}><Icon name="share" /> Share to Instagram</button>}
+            <button className={`btn ${isPhone ? "" : "go"}`} onClick={save} disabled={busy}><Icon name="download" /> Save image</button>
           </div>
           <div className="howto">
             <b>On your phone:</b> tap <b>Share to Instagram</b>, pick Instagram, then Story.<br />

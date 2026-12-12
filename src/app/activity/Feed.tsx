@@ -8,6 +8,7 @@ import { ago, stars } from "@/lib/utils";
 import { useAuth } from "@/components/AuthProvider";
 import Avatar from "@/components/Avatar";
 import { PosterImg } from "@/components/Poster";
+import Icon from "@/components/Icon";
 
 export default function Feed() {
   const sb = supabase();
@@ -22,7 +23,7 @@ export default function Feed() {
     if (!sb || !ready) return;
     (async () => {
       setRows(null);
-      let q = sb.from("logs").select("*, profiles(handle,name,avatar_url)").order("created_at", { ascending: false }).limit(60);
+      let q = sb.from("logs").select("*, profiles!logs_user_id_fkey(handle,name,avatar_url)").order("created_at", { ascending: false }).limit(60);
       if (tab === "following" && user) {
         const { data: f } = await sb.from("follows").select("following_id").eq("follower_id", user.id);
         const ids = (f || []).map((r) => r.following_id);
@@ -55,7 +56,7 @@ export default function Feed() {
                   <Avatar name={p?.name || p?.handle || "?"} url={p?.avatar_url} size={36} />
                   <div className="tx">
                     {p ? <Link href={`/u/${p.handle}`}>{p.name || p.handle}</Link> : "Someone"} {verb} <Link href={`/anime/${l.anime_id}`}>{l.title}</Link>{" "}
-                    {l.rating ? <span className="stars">{stars(l.rating)}</span> : null} {l.liked && <span className="pk">♥</span>}
+                    {l.rating ? <span className="stars">{stars(l.rating)}</span> : null} {l.liked && <span className="pk"><Icon name="heart" size={13} fill /></span>}
                     <div className="mono">{ago(l.created_at)}</div>
                   </div>
                   <Link href={`/anime/${l.anime_id}`} className="pc"><PosterImg title={l.title} cover={l.cover} /></Link>

@@ -407,3 +407,19 @@ grant execute on function public.anime_match(int, text[]) to authenticated;
 grant execute on function public.taste_compat(uuid) to authenticated;
 revoke execute on function public.anime_match(int, text[]) from public, anon;
 revoke execute on function public.taste_compat(uuid) from public, anon;
+
+-- =====================================================================
+-- Accounts: first-time setup flag and self-service account deletion.
+-- Safe to run again.
+
+alter table public.profiles add column if not exists onboarded boolean not null default false;
+
+-- Deletes the signed-in person's login; every row they own goes with it (on delete cascade).
+create or replace function public.delete_account() returns void
+language plpgsql security definer set search_path = public, auth as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke execute on function public.delete_account() from public, anon;
+grant execute on function public.delete_account() to authenticated;

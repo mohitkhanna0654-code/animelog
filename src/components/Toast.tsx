@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useRef, useState } from "react";
+import Icon from "@/components/Icon";
 
 const Ctx = createContext<(msg: string) => void>(() => {});
 export const useToast = () => useContext(Ctx);
@@ -18,7 +19,7 @@ export default function ToastProvider({ children }: { children: React.ReactNode 
     <Ctx.Provider value={toast}>
       {children}
       <div className={`toast ${show ? "show" : ""}`} role="status" aria-live="polite">
-        ✓ {msg}
+        <Icon name="check" size={16} /> {msg}
       </div>
     </Ctx.Provider>
   );

@@ -9,6 +9,7 @@ import { useAuth } from "./AuthProvider";
 import Avatar from "./Avatar";
 import { PosterImg } from "./Poster";
 import { useToast } from "./Toast";
+import Icon from "@/components/Icon";
 
 // seen: the last episode the reader has watched (Infinity once finished), when known.
 export default function ReviewCard({ log, showPoster = true, seen }: { log: Log; showPoster?: boolean; seen?: number }) {
@@ -34,7 +35,7 @@ export default function ReviewCard({ log, showPoster = true, seen }: { log: Log;
 
   const loadCms = async () => {
     if (!sb) return;
-    const { data } = await sb.from("comments").select("*, profiles(handle,name,avatar_url)").eq("log_id", log.id).order("created_at");
+    const { data } = await sb.from("comments").select("*, profiles!comments_user_id_fkey(handle,name,avatar_url)").eq("log_id", log.id).order("created_at");
     setCms((data as Comment[]) || []);
   };
 
@@ -75,8 +76,8 @@ export default function ReviewCard({ log, showPoster = true, seen }: { log: Log;
           <Avatar name={name} url={p?.avatar_url} size={24} />
           {p ? <Link href={`/u/${p.handle}`}>{name}</Link> : <span>{name}</span>}
           {log.rating ? <span className="stars">{stars(log.rating)}</span> : null}
-          {log.liked && <span className="pk" title="Liked">♥</span>}
-          {log.rewatch && <span className="mono" title="Rewatch">↻ rewatch</span>}
+          {log.liked && <span className="pk" title="Liked"><Icon name="heart" size={14} fill /></span>}
+          {log.rewatch && <span className="mono" title="Rewatch"><Icon name="repeat" size={13} /> rewatch</span>}
           {log.episode ? <span className="mono epc" title={`This review covers up to episode ${log.episode}`}>to ep {log.episode}</span> : null}
           <span className="mono" title={fmtDay(log.watched_on)}>{ago(log.created_at)}</span>
         </div>
@@ -93,7 +94,7 @@ export default function ReviewCard({ log, showPoster = true, seen }: { log: Log;
             </button>
           ))}
         <div className="foot">
-          <button className={liked ? "on" : ""} onClick={like}>♥ {likes.length ? likes.length : ""} {likes.length === 1 ? "like" : "likes"}</button>
+          <button className={liked ? "on" : ""} onClick={like}><Icon name="heart" size={14} fill={liked} /> {likes.length ? likes.length : ""} {likes.length === 1 ? "like" : "likes"}</button>
           <button
             onClick={() => {
               setShowCm((s) => !s);

@@ -5,7 +5,7 @@
   --bg: #0b0b10; --s1: #14141b; --s2: #1e1e28; --s3: #33333f;
   --ink: #9a98a1; --hi: #edebe4; --wh: #fff;
   --ac: #7b5cff; --ac2: #9a82ff; --bl: #9a82ff; --on: #fff;
-  --r: 4px; --spr: cubic-bezier(.34, 1.56, .64, 1);
+  --r: 12px; --spr: cubic-bezier(.34, 1.56, .64, 1);
   --fd: var(--f-d), system-ui, sans-serif;
   --fs: var(--f-s), Georgia, serif;
   --fm: var(--f-m), Rockwell, "Roboto Slab", serif;
@@ -329,7 +329,7 @@ a.pc:hover .vf { opacity: 1 }
 .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--s3) }
 
 /* toast + footer */
-.toast { position: fixed; top: 16px; right: 16px; z-index: 70; background: var(--ac); color: var(--on); padding: 10px 16px; border-radius: 6px; font: 600 14px var(--fm); transform: translateY(-20px); opacity: 0; transition: .3s var(--spr); pointer-events: none }
+.toast { position: fixed; top: 16px; right: 16px; z-index: 70; display: flex; align-items: center; gap: 8px; background: var(--ac); color: var(--on); padding: 10px 16px; border-radius: 999px; font: 600 14px var(--fm); transform: translateY(-20px); opacity: 0; transition: .3s var(--spr); pointer-events: none }
 .toast.show { transform: none; opacity: 1 }
 .foot { border-top: 1px solid var(--s2); margin-top: 80px; padding: 30px 0 50px }
 .foot .wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap }
@@ -371,7 +371,7 @@ a.pc:hover .vf { opacity: 1 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important }
 }
-.trailer .ext { position: absolute; right: 16px; bottom: 14px; background: #0b0b10cc; padding: 7px 10px; border-radius: 4px; color: #fff; z-index: 2 }
+.trailer .ext { position: absolute; right: 12px; top: 12px; display: inline-flex; align-items: center; gap: 6px; background: #0b0b10cc; padding: 7px 12px; border-radius: 999px; color: #fff; z-index: 2; backdrop-filter: blur(6px) }
 .trailer .ext:hover { color: var(--ac2) }
 
 /* ---------- each anime page is its own world (colours set inline from the poster) ---------- */
@@ -445,3 +445,86 @@ a.pc:hover .vf { opacity: 1 }
   .tm-loved { margin-left: 0; flex-basis: 100% }
   .hc { flex-basis: 14px; height: 28px }
 }
+
+/* rounded, icon-led panel (no emoji, no sharp bars) */
+.ico { flex: none; vertical-align: -.15em }
+.panel { border-radius: 20px; padding-bottom: 6px }
+.panel .rowbtn { display: flex; align-items: center; justify-content: center; gap: 10px; width: calc(100% - 24px); margin: 8px 12px 0; border: 1px solid var(--s3); border-radius: 14px; padding: 13px 14px }
+.panel .rowbtn:last-child { border-bottom: 1px solid var(--s3); margin-bottom: 6px }
+.panel .rowbtn.share { border-color: var(--ac) }
+.panel .rowbtn .ic { margin-right: 0; display: inline-flex }
+.panel .rowbtn .ic .ico { width: 18px; height: 18px }
+.panel .rate .btn, .btn { border-radius: 999px }
+.pcorners i:nth-child(1) { border-top-left-radius: 12px } .pcorners i:nth-child(2) { border-top-right-radius: 12px }
+.pcorners i:nth-child(3) { border-bottom-left-radius: 12px } .pcorners i:nth-child(4) { border-bottom-right-radius: 12px }
+.pcorners { inset: -10px } .pcorners i { width: 22px; height: 22px }
+.trailer .lab { right: 16px }
+.cnt { display: inline-flex; align-items: center; gap: 6px }
+.pk:has(> .ico) { display: inline-flex; vertical-align: middle }
+.modal .x { display: grid; place-items: center }
+
+/* footer */
+.foot .wrap { display: grid; grid-template-columns: 1fr auto; gap: 26px 40px; align-items: start }
+.foot-brand { display: grid; gap: 8px }
+.foot-links { display: flex; gap: 48px; flex-wrap: wrap }
+.foot-links div { display: grid; gap: 8px; align-content: start }
+.foot-links b { color: var(--ink); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 2px }
+.foot-links a { color: var(--hi); font-size: 15px } .foot-links a:hover { color: var(--ac2) }
+.foot-fine { grid-column: 1 / -1; color: var(--ink); font-size: 12px; text-transform: none; letter-spacing: .02em; border-top: 1px solid var(--s2); padding-top: 18px; margin: 0 }
+@media (max-width: 700px) { .foot .wrap { grid-template-columns: 1fr } .foot-links { gap: 28px } }
+/* info pages */
+.infopage { max-width: 760px; padding-top: 34px; padding-bottom: 20px }
+.info-nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 26px }
+.info-nav a { border: 1px solid var(--s3); border-radius: 999px; padding: 6px 14px; color: var(--hi); font-size: 12px }
+.info-nav a:hover { border-color: var(--ac); color: var(--ac2) }
+.prose { font-family: var(--fs); font-size: 18px; line-height: 1.65; color: var(--hi) }
+.prose h1 { font: 800 clamp(34px, 6vw, 52px)/1.05 var(--fd); text-transform: uppercase; color: var(--wh); margin: 0 0 12px }
+.prose h2 { font: 800 22px/1.2 var(--fd); color: var(--wh); margin: 34px 0 10px }
+.prose .lead { font-size: 21px; color: var(--wh) }
+.prose ul { padding-left: 22px } .prose li { margin: 6px 0 }
+.prose a:not(.btn) { color: var(--ac2); text-decoration: underline; text-underline-offset: 3px }
+.prose b { color: var(--wh) }
+.prose .mono { font-size: 12px; color: var(--ink) }
+
+/* accounts */
+.login { border-radius: 22px }
+.login h1 { margin-top: 4px }
+.login .sub { color: var(--ink); margin: 8px 0 0; font-size: 15px; line-height: 1.5 }
+.login .wide, .btn.wide { width: 100%; margin-top: 16px }
+.login .err { color: #ff8a8a; margin: 14px 0 0; font-size: 14px }
+.login .fine { color: var(--ink); font-size: 13px; line-height: 1.5; margin: 14px 0 0 }
+.login .fine a { color: var(--hi); text-decoration: underline; text-underline-offset: 2px }
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--s2); border-radius: 999px; padding: 4px; margin-bottom: 22px }
+.seg button { border: 0; background: none; color: var(--ink); border-radius: 999px; padding: 10px; font: 600 13px var(--fm); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; transition: background .25s, color .25s }
+.seg button.on { background: var(--s1); color: var(--wh); box-shadow: 0 2px 10px #0006 }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--ac2); cursor: pointer; font: inherit; font-size: 14px }
+.linkbtn:hover { text-decoration: underline }
+.linkbtn.center { display: block; margin: 16px auto 0 }
+.pwrow { display: flex; justify-content: space-between; align-items: baseline } .pwrow label { margin-bottom: 6px }
+.pwbox { position: relative } .pwbox input { padding-right: 70px }
+.pwbox .eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: 0; color: var(--ink); font: 600 12px var(--fm); text-transform: uppercase; letter-spacing: .08em; padding: 8px; cursor: pointer }
+.wide-card { max-width: 560px }
+.wide-card .step { color: var(--ac2); font-size: 11px; letter-spacing: .14em }
+.handle { display: flex; align-items: center; background: var(--s1); border: 1px solid var(--s3); border-radius: var(--r); padding-left: 12px }
+.handle span { color: var(--ink) } .handle input { border: 0; background: none; padding-left: 4px }
+.handle:focus-within { border-color: var(--ac) }
+.hint { color: var(--ink); font-size: 13px; margin: 6px 0 0 }
+.opt { text-transform: none; letter-spacing: 0; color: var(--ink); font-weight: 400 }
+.favpick { margin-bottom: 12px } .favpick .linkbtn { margin-top: 6px; font-size: 13px }
+.acct { margin: 50px 0 20px; padding-top: 30px; border-top: 1px solid var(--s2) }
+.acct h2 { text-transform: uppercase }
+.acct dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 14px 0 }
+.acct dt { color: var(--ink) } .acct dd { margin: 0; color: var(--hi); word-break: break-all }
+.acct .row { display: flex; gap: 10px } .acct .row input { flex: 1 }
+.acct .acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px }
+.acct .danger { margin-top: 30px; padding: 18px; border: 1px solid #ff6b6b55; border-radius: 16px; background: #ff6b6b0d }
+.acct .danger h3 { margin: 0 0 6px; color: #ff9b9b } .acct .danger p { margin: 0; color: var(--ink); font-size: 14px }
+.btn.bad { background: #e5484d; border-color: #e5484d; color: #fff } .btn.bad:disabled { opacity: .45; transform: none }
+.btn:disabled { cursor: not-allowed; opacity: .6 }
+@media (max-width: 520px) { .login { margin: 30px auto; padding: 22px } .acct .row { flex-direction: column } }
+
+.pagehead { margin: 40px 0 14px; text-transform: uppercase }
+/* even rows for the heat strip on any screen width */
+.heat-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(24px, 1fr)); gap: 4px }
+.hc { max-width: none; min-width: 0; border-radius: 6px }
+.trailer .play { box-shadow: 0 0 0 12px color-mix(in srgb, var(--ac) 25%, transparent) }

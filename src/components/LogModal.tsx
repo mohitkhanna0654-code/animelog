@@ -6,6 +6,7 @@ import { today } from "@/lib/utils";
 import Modal from "./Modal";
 import StarInput from "./StarInput";
 import { useToast } from "./Toast";
+import Icon from "@/components/Icon";
 
 export default function LogModal({ uid, anime, initialRating, episodes, progress, onClose, onSaved }: {
   uid: string; anime: Mini; initialRating: number; episodes: number | null; progress: number;
@@ -49,7 +50,7 @@ export default function LogModal({ uid, anime, initialRating, episodes, progress
             <StarInput value={r} onChange={setR} />
           </div>
         </div>
-        <label className="ck"><input type="checkbox" checked={liked} onChange={(e) => setLiked(e.target.checked)} /> ♥ Liked it</label>
+        <label className="ck"><input type="checkbox" checked={liked} onChange={(e) => setLiked(e.target.checked)} /> <Icon name="heart" size={15} /> Liked it</label>
         <label className="ck"><input type="checkbox" checked={rewatch} onChange={(e) => setRewatch(e.target.checked)} /> I&apos;ve watched this before</label>
         <label htmlFor="lr">Review (optional)</label>
         <textarea id="lr" value={review} onChange={(e) => setReview(e.target.value)} placeholder="What did you think?" maxLength={8000} />

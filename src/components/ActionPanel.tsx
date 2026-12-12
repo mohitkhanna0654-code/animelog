@@ -11,6 +11,7 @@ import LogModal from "./LogModal";
 import StarInput from "./StarInput";
 import StoryMaker from "./story/StoryMaker";
 import { useToast } from "./Toast";
+import Icon from "@/components/Icon";
 
 const I = {
   eye: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>,
@@ -68,8 +69,8 @@ export default function ActionPanel({ anime, episodes, hasTrailer }: { anime: Mi
           <p style={{ margin: "4px 0 12px" }}>Sign in to log, rate or review this anime.</p>
           <Link href={signin} className="btn go">Sign in</Link>
         </div>
-        <button className="rowbtn share" onClick={() => setModal("story")}><Row ic="↗" tx="Share to story" /></button>
-        {hasTrailer && <a className="rowbtn play" href="#trailer"><Row ic="▶" tx="Watch trailer" /></a>}
+        <button className="rowbtn share" onClick={() => setModal("story")}><Row ic={<Icon name="share" />} tx="Share to story" /></button>
+        {hasTrailer && <a className="rowbtn play" href="#trailer"><Row ic={<Icon name="play" />} tx="Watch trailer" /></a>}
         {modal === "story" && <StoryMaker anime={anime} episodes={episodes} onClose={() => setModal("")} />}
       </div>
       </div>
@@ -111,10 +112,10 @@ export default function ActionPanel({ anime, episodes, hasTrailer }: { anime: Mi
         </div>
         {episodes ? <div className="bar"><i style={{ width: `${Math.min(100, (progress / episodes) * 100)}%` }} /></div> : null}
       </div>
-      <button className="rowbtn" onClick={() => setModal("log")}><Row ic="✎" tx="Review or log…" /></button>
-      <button className="rowbtn" onClick={() => setModal("lists")}><Row ic="+" tx="Add to lists…" /></button>
-      <button className="rowbtn share" onClick={() => setModal("story")}><Row ic="↗" tx="Share to story" /></button>
-      {hasTrailer && <a className="rowbtn play" href="#trailer"><Row ic="▶" tx="Watch trailer" /></a>}
+      <button className="rowbtn" onClick={() => setModal("log")}><Row ic={<Icon name="pen" />} tx="Review or log…" /></button>
+      <button className="rowbtn" onClick={() => setModal("lists")}><Row ic={<Icon name="plus" />} tx="Add to lists…" /></button>
+      <button className="rowbtn share" onClick={() => setModal("story")}><Row ic={<Icon name="share" />} tx="Share to story" /></button>
+      {hasTrailer && <a className="rowbtn play" href="#trailer"><Row ic={<Icon name="play" />} tx="Watch trailer" /></a>}
 
       {modal === "log" && user && <LogModal uid={user.id} anime={anime} initialRating={st?.rating || 0} episodes={episodes} progress={progress} onClose={() => setModal("")} onSaved={setSt} />}
       {modal === "lists" && user && <ListPicker uid={user.id} anime={anime} onClose={() => setModal("")} />}
@@ -130,6 +131,6 @@ function Corners() {
 }
 
 // Row button content: icon and label animate separately on hover.
-function Row({ ic, tx }: { ic: string; tx: string }) {
+function Row({ ic, tx }: { ic: React.ReactNode; tx: string }) {
   return <><span className="ic" aria-hidden="true">{ic}</span><span className="tx">{tx}</span></>;
 }

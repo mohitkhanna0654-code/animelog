@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import Icon from "@/components/Icon";
 
 export default function Modal({ title, onClose, wide, children }: { title: string; onClose: () => void; wide?: boolean; children: React.ReactNode }) {
   useEffect(() => {
@@ -17,7 +18,7 @@ export default function Modal({ title, onClose, wide, children }: { title: strin
       <div className={`box ${wide ? "wide" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="hd">
           <h3>{title}</h3>
-          <button className="x" onClick={onClose} aria-label="Close">×</button>
+          <button className="x" onClick={onClose} aria-label="Close"><Icon name="close" size={20} /></button>
         </div>
         {children}
       </div>

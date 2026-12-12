@@ -3,7 +3,11 @@ import Link from "next/link";
 import { browse, FORMATS, GENRES, SEASONS, seasonName, type BrowseArgs, type Season, type Sort } from "@/lib/anilist";
 import Poster from "@/components/Poster";
 
-export const metadata: Metadata = { title: "Browse anime" };
+export const metadata: Metadata = {
+  title: "Browse anime: popular, seasonal and top rated",
+  description: "Browse anime by season, year, genre and format. See what's trending, popular and top rated, then log and rate it on Animelog.",
+  alternates: { canonical: "/browse" },
+};
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || "";
@@ -92,7 +96,7 @@ export default async function Browse({ searchParams }: { searchParams: SP }) {
       {season && !year && <p className="mono">Pick a year too to see a whole season.</p>}
 
       {!res ? (
-        <p className="status"><b>Couldn&apos;t reach AniList right now.</b> Try again in a moment.</p>
+        <p className="status"><b>Couldn&apos;t load anime right now.</b> Try again in a moment.</p>
       ) : res.items.length ? (
         <>
           <div className="grid" style={{ marginTop: 24 }}>{res.items.map((a, i) => <Poster key={a.id} a={a} eager={i < 6} />)}</div>

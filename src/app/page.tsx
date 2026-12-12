@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { anime, browse, currentSeason, seasonName, type Card } from "@/lib/anilist";
 import Hero from "@/components/Hero";
 import Poster from "@/components/Poster";
 import RecentReviews from "@/components/RecentReviews";
 import HomeForYou from "@/components/HomeForYou";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 async function safe<T>(p: Promise<T>, fallback: T): Promise<T> {
   try {
@@ -41,7 +44,7 @@ export default async function Home() {
     <>
       <Hero items={reel} synopses={synopses} />
       <div className="wrap">
-        {failed && <p className="status"><b>Couldn&apos;t reach AniList right now.</b> Anime will show up again in a moment.</p>}
+        {failed && <p className="status"><b>Couldn&apos;t load anime right now.</b> Anime will show up again in a moment.</p>}
         <HomeForYou />
         <h2 className="sec"><span>Trending now</span><Link href="/browse?sort=TRENDING_DESC">More</Link></h2>
         <Row items={trending.items} />

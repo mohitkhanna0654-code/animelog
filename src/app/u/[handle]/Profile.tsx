@@ -14,6 +14,7 @@ import ReviewCard from "@/components/ReviewCard";
 import StoryMaker from "@/components/story/StoryMaker";
 import TasteMatch from "@/components/TasteMatch";
 import { useToast } from "@/components/Toast";
+import Icon from "@/components/Icon";
 
 const TABS = ["profile", "reviews", "watchlist", "lists", "likes"] as const;
 type Tab = (typeof TABS)[number];
@@ -38,9 +39,9 @@ export default function Profile({ handle }: { handle: string }) {
     setP((prof as P) || null);
     if (!prof) return;
     const [l, s, li, f1, f2] = await Promise.all([
-      sb.from("logs").select("*, profiles(handle,name,avatar_url)").eq("user_id", prof.id).order("watched_on", { ascending: false }).order("created_at", { ascending: false }).limit(200),
+      sb.from("logs").select("*, profiles!logs_user_id_fkey(handle,name,avatar_url)").eq("user_id", prof.id).order("watched_on", { ascending: false }).order("created_at", { ascending: false }).limit(200),
       sb.from("anime_status").select("*").eq("user_id", prof.id).order("updated_at", { ascending: false }).limit(1000),
-      sb.from("lists").select("*, profiles(handle,name,avatar_url), list_items(anime_id,title,cover,position)").eq("user_id", prof.id).order("updated_at", { ascending: false }),
+      sb.from("lists").select("*, profiles!lists_user_id_fkey(handle,name,avatar_url), list_items(anime_id,title,cover,position)").eq("user_id", prof.id).order("updated_at", { ascending: false }),
       sb.from("follows").select("follower_id").eq("following_id", prof.id),
       sb.from("follows").select("following_id", { count: "exact", head: true }).eq("follower_id", prof.id),
     ]);
@@ -58,7 +59,7 @@ export default function Profile({ handle }: { handle: string }) {
 
   if (!sb) return <div className="wrap"><p className="status" style={{ marginTop: 40 }}>Profiles appear once the database is connected.</p></div>;
   if (p === undefined) return <div className="wrap"><p className="mono" style={{ marginTop: 40 }}>Loading…</p></div>;
-  if (p === null) return <div className="wrap"><p className="empty" style={{ marginTop: 40 }}>No one goes by @{handle}.</p></div>;
+  if (p === null) return <div className="wrap"><h1 className="pagehead">Profile not found</h1><p className="empty">No one goes by @{handle}.</p></div>;
 
   const me = user?.id === p.id;
   const following = !!user && fol.followers.includes(user.id);
@@ -95,7 +96,7 @@ export default function Profile({ handle }: { handle: string }) {
             {me ? (
               <>
                 <Link className="btn sm" href="/settings">Edit profile</Link>
-                <button className="btn sm grad" onClick={() => setStory(logs.some((l) => Date.now() - new Date(l.watched_on).getTime() < 7 * 86400000) ? "receipt" : "top4")}>↗ Share to story</button>
+                <button className="btn sm grad" onClick={() => setStory(logs.some((l) => Date.now() - new Date(l.watched_on).getTime() < 7 * 86400000) ? "receipt" : "top4")}><Icon name="share" size={15} /> Share to story</button>
               </>
             ) : (
               <button className={`btn sm ${following ? "on" : "go"}`} onClick={follow}>{following ? "Following" : "Follow"}</button>
@@ -132,7 +133,7 @@ export default function Profile({ handle }: { handle: string }) {
           {logs.length ? (
             <div className="grid">
               {logs.slice(0, 6).map((l) => (
-                <Poster key={l.id} a={{ id: l.anime_id, title: l.title, cover: l.cover }} sub={<span className="stars">{stars(l.rating)}{l.liked ? " ♥" : ""}{l.review ? " ≡" : ""}</span>} />
+                <Poster key={l.id} a={{ id: l.anime_id, title: l.title, cover: l.cover }} sub={<span className="stars">{stars(l.rating)}{l.liked ? <> <Icon name="heart" size={12} fill /></> : null}{l.review ? " ≡" : ""}</span>} />
               ))}
             </div>
           ) : (

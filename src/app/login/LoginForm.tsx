@@ -1,5 +1,6 @@
 "use client";
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { safeNext } from "@/lib/safe";
 import { supabase } from "@/lib/supabase/client";
@@ -18,62 +19,142 @@ const A = (
   </svg>
 );
 
-export default function LoginForm() {
+// Apple sign-in needs a paid Apple developer account, so it only shows once it's switched on.
+const APPLE = process.env.NEXT_PUBLIC_APPLE_LOGIN === "1";
+
+type Mode = "signin" | "signup" | "forgot" | "magic";
+
+// Supabase error codes → plain words.
+function friendly(e: { message: string; code?: string }) {
+  const c = e.code || "";
+  if (c === "invalid_credentials" || /invalid login/i.test(e.message)) return "Wrong email or password.";
+  if (c === "email_not_confirmed") return "Please confirm your email first: check your inbox for our link.";
+  if (c === "user_already_exists" || /already registered/i.test(e.message)) return "There's already an account with that email. Sign in instead.";
+  if (c === "weak_password" || /password/i.test(e.message)) return "Pick a stronger password: at least 8 characters, not a common one.";
+  if (c === "over_email_send_rate_limit" || c === "over_request_rate_limit" || /rate limit/i.test(e.message)) return "Too many tries. Wait a minute and try again.";
+  return "Something went wrong. Please try again.";
+}
+
+export default function LoginForm({ start = "signin" }: { start?: Mode }) {
   const sb = supabase();
   const sp = useSearchParams();
+  const router = useRouter();
   const next = safeNext(sp.get("next"));
-  const err = sp.get("error");
+  const [mode, setMode] = useState<Mode>(sp.get("mode") === "signup" ? "signup" : start);
   const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
+  const [pw, setPw] = useState("");
+  const [show, setShow] = useState(false);
+  const [sent, setSent] = useState("");
   const [busy, setBusy] = useState("");
-  const [msg, setMsg] = useState(err ? "That sign-in didn't work. Please try again." : "");
+  const [msg, setMsg] = useState(sp.get("error") ? "That link didn't work or has expired. Please try again." : "");
 
-  const redirectTo = () => `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+  const back = (to = next) => `${window.location.origin}/auth/callback?next=${encodeURIComponent(to)}`;
+  const go = (m: Mode) => { setMode(m); setMsg(""); setSent(""); };
 
   const oauth = async (provider: "google" | "apple") => {
     if (!sb) return;
     setBusy(provider);
-    const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: redirectTo() } });
-    if (error) {
-      setMsg(error.message);
-      setBusy("");
-    }
+    const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: back() } });
+    if (error) { setMsg(friendly(error)); setBusy(""); }
   };
 
-  const magic = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sb) return;
+    if (!sb || busy) return;
+    setMsg("");
     setBusy("email");
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo() } });
+    const mail = email.trim();
+    if (mode === "signin") {
+      const { error } = await sb.auth.signInWithPassword({ email: mail, password: pw });
+      if (error) { setMsg(friendly(error)); setBusy(""); return; }
+      router.replace(next);
+      router.refresh(); // server pages pick up the new session
+      return;
+    }
+    if (mode === "signup") {
+      if (pw.length < 8) { setMsg("Use at least 8 characters for your password."); setBusy(""); return; }
+      const { data, error } = await sb.auth.signUp({ email: mail, password: pw, options: { emailRedirectTo: back("/welcome") } });
+      setBusy("");
+      if (error) return setMsg(friendly(error));
+      if (data.session) return router.replace("/welcome"); // email confirmation switched off
+      // Supabase hides whether an address is taken; an existing account gets no new identity.
+      if (data.user && data.user.identities?.length === 0) return setMsg("There's already an account with that email. Sign in instead.");
+      return setSent(`We sent a confirmation link to ${mail}. Open it on this device to finish creating your account.`);
+    }
+    if (mode === "forgot") {
+      const { error } = await sb.auth.resetPasswordForEmail(mail, { redirectTo: back("/reset-password") });
+      setBusy("");
+      if (error) return setMsg(friendly(error));
+      return setSent(`If ${mail} has an account, a reset link is on its way.`);
+    }
+    const { error } = await sb.auth.signInWithOtp({ email: mail, options: { emailRedirectTo: back(), shouldCreateUser: false } });
     setBusy("");
-    if (error) setMsg(error.message);
-    else setSent(true);
+    if (error) return setMsg(/signups not allowed|not found/i.test(error.message) ? "No account with that email yet. Create one instead." : friendly(error));
+    setSent(`Check ${mail} for a sign-in link. Open it on this device.`);
   };
+
+  const title = { signin: "Welcome back", signup: "Create your account", forgot: "Reset your password", magic: "Sign in with a link" }[mode];
 
   return (
     <div className="wrap">
       <div className="login">
-        <h1>Sign in</h1>
-        <p className="serif" style={{ color: "var(--ink)", marginTop: 8 }}>One tap. No password to remember.</p>
+        {(mode === "signin" || mode === "signup") && (
+          <div className="seg" role="tablist" aria-label="Account">
+            <button role="tab" aria-selected={mode === "signin"} className={mode === "signin" ? "on" : ""} onClick={() => go("signin")}>Sign in</button>
+            <button role="tab" aria-selected={mode === "signup"} className={mode === "signup" ? "on" : ""} onClick={() => go("signup")}>Create account</button>
+          </div>
+        )}
+        <h1>{title}</h1>
+        {mode === "signup" && <p className="sub">Log what you watch, rate it, review it and share it. Free, no ads.</p>}
+        {mode === "forgot" && <p className="sub">Enter your email and we&apos;ll send you a link to choose a new password.</p>}
+        {mode === "magic" && <p className="sub">No password needed: we&apos;ll email you a one-time link.</p>}
+
         {!sb ? (
-          <p className="status"><b>Sign-in isn&apos;t connected yet.</b> Add your Supabase keys (see README) and it will work.</p>
+          <p className="status"><b>Accounts aren&apos;t switched on yet.</b> Please check back soon.</p>
         ) : sent ? (
-          <p className="status">Check <b>{email}</b> for a sign-in link. You can close this tab.</p>
+          <>
+            <p className="status" role="status">{sent}</p>
+            <button className="linkbtn" onClick={() => go("signin")}>Back to sign in</button>
+          </>
         ) : (
           <>
-            <div className="oauth">
-              <button className="btn g" onClick={() => oauth("google")} disabled={!!busy}>{G} Continue with Google</button>
-              <button className="btn a" onClick={() => oauth("apple")} disabled={!!busy}>{A} Continue with Apple</button>
-            </div>
-            <div className="or mono">or</div>
-            <form onSubmit={magic}>
+            {(mode === "signin" || mode === "signup") && (
+              <>
+                <div className="oauth">
+                  <button className="btn g" onClick={() => oauth("google")} disabled={!!busy}>{G} Continue with Google</button>
+                  {APPLE && <button className="btn a" onClick={() => oauth("apple")} disabled={!!busy}>{A} Continue with Apple</button>}
+                </div>
+                <div className="or mono">or with email</div>
+              </>
+            )}
+            <form onSubmit={submit} noValidate={false}>
               <label htmlFor="em">Email</label>
-              <input id="em" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
-              <button className="btn go" style={{ width: "100%", marginTop: 12 }} disabled={!!busy}>{busy === "email" ? "Sending…" : "Email me a sign-in link"}</button>
+              <input id="em" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false} />
+              {(mode === "signin" || mode === "signup") && (
+                <>
+                  <div className="pwrow">
+                    <label htmlFor="pw">Password</label>
+                    {mode === "signin" && <button type="button" className="linkbtn" onClick={() => go("forgot")}>Forgot password?</button>}
+                  </div>
+                  <div className="pwbox">
+                    <input id="pw" type={show ? "text" : "password"} required minLength={mode === "signup" ? 8 : 1} value={pw} onChange={(e) => setPw(e.target.value)}
+                      autoComplete={mode === "signup" ? "new-password" : "current-password"} placeholder={mode === "signup" ? "At least 8 characters" : ""} />
+                    <button type="button" className="eye" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"}>{show ? "Hide" : "Show"}</button>
+                  </div>
+                </>
+              )}
+              <button className="btn go wide" disabled={!!busy}>
+                {busy === "email" ? "Please wait…" : { signin: "Sign in", signup: "Create account", forgot: "Send reset link", magic: "Email me a link" }[mode]}
+              </button>
             </form>
+            {mode === "signup" && (
+              <p className="fine">By creating an account you agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy policy</Link>. You must be 13 or older.</p>
+            )}
+            {mode === "signin" && <button className="linkbtn center" onClick={() => go("magic")}>Email me a sign-in link instead</button>}
+            {(mode === "forgot" || mode === "magic") && <button className="linkbtn center" onClick={() => go("signin")}>Back to sign in</button>}
           </>
         )}
-        {msg && <p className="mono" style={{ color: "var(--ac)", marginTop: 14, textTransform: "none" }}>{msg}</p>}
+        {msg && <p className="err" role="alert">{msg}</p>}
       </div>
     </div>
   );

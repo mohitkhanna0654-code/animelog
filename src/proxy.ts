@@ -9,6 +9,9 @@ import { NextResponse, type NextRequest } from "next/server";
 const isDev = process.env.NODE_ENV === "development";
 const SUPA = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const SUPA_HOST = SUPA ? new URL(SUPA).host : "";
+// A plain-http Supabase only happens when testing against a local copy.
+const SUPA_LOCAL = SUPA.startsWith("http://");
+const SUPA_ORIGIN = SUPA_HOST ? `${SUPA_LOCAL ? "http" : "https"}://${SUPA_HOST}` : "";
 
 /* ---------- rate limiting ----------
    Simple fixed-window counter per IP and route group. It lives in memory, so on a
@@ -49,14 +52,14 @@ function csp(nonce: string) {
     // Official posters (AniList), trailer thumbnails (YouTube), Google/Apple profile photos.
     "img-src 'self' data: blob: https://s4.anilist.co https://img.anili.st https://i.ytimg.com https://*.googleusercontent.com",
     "font-src 'self'",
-    `connect-src 'self'${SUPA_HOST ? ` https://${SUPA_HOST} wss://${SUPA_HOST}` : ""}`,
+    `connect-src 'self'${SUPA_HOST ? ` ${SUPA_ORIGIN} ${SUPA_LOCAL ? "ws" : "wss"}://${SUPA_HOST}` : ""}`,
     "frame-src https://www.youtube-nocookie.com https://www.dailymotion.com",
     "media-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
-    `form-action 'self'${SUPA_HOST ? ` https://${SUPA_HOST}` : ""}`,
+    `form-action 'self'${SUPA_ORIGIN ? ` ${SUPA_ORIGIN}` : ""}`,
     "frame-ancestors 'none'",
-    ...(isDev ? [] : ["upgrade-insecure-requests"]),
+    ...(isDev || SUPA_LOCAL ? [] : ["upgrade-insecure-requests"]),
   ].join("; ");
 }
 

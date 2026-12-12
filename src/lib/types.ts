@@ -8,6 +8,7 @@ export type Profile = {
   avatar_url: string | null;
   favs: Mini[];
   created_at: string;
+  onboarded?: boolean;
 };
 
 export type Status = {

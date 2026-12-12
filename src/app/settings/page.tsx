@@ -5,6 +5,7 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import type { Mini, Profile } from "@/lib/types";
 import { useAuth } from "@/components/AuthProvider";
+import AccountBox from "@/components/AccountBox";
 import AnimeSearch from "@/components/AnimeSearch";
 import { PosterImg } from "@/components/Poster";
 import { useToast } from "@/components/Toast";
@@ -14,9 +15,14 @@ export default function Settings() {
   if (!ready) return null;
   if (!user || !profile)
     return (
-      <div className="wrap"><p className="status" style={{ marginTop: 40 }}><Link href="/login?next=/settings"><b>Sign in</b></Link> to edit your profile.</p></div>
+      <div className="wrap"><h1 className="pagehead">Settings</h1><p className="status"><Link href="/login?next=/settings"><b>Sign in</b></Link> to edit your profile.</p></div>
     );
-  return <Form key={profile.id} profile={profile} uid={user.id} />;
+  return (
+    <>
+      <Form key={profile.id} profile={profile} uid={user.id} />
+      <div className="wrap" style={{ maxWidth: 720 }}><AccountBox user={user} /></div>
+    </>
+  );
 }
 
 function Form({ profile, uid }: { profile: Profile; uid: string }) {

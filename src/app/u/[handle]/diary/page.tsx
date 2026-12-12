@@ -7,6 +7,7 @@ import { monYear, parseDay, stars } from "@/lib/utils";
 import { useAuth } from "@/components/AuthProvider";
 import { PosterImg } from "@/components/Poster";
 import { useToast } from "@/components/Toast";
+import Icon from "@/components/Icon";
 
 export default function Diary({ params }: { params: Promise<{ handle: string }> }) {
   const handle = decodeURIComponent(use(params).handle).toLowerCase();
@@ -59,8 +60,8 @@ export default function Diary({ params }: { params: Promise<{ handle: string }> 
                   <td className="th"><Link href={`/anime/${l.anime_id}`} className="pc"><PosterImg title={l.title} cover={l.cover} /></Link></td>
                   <td className="tt"><Link href={`/anime/${l.anime_id}`}>{l.title}</Link></td>
                   <td className="stars">{stars(l.rating)}</td>
-                  <td className="hide-s pk">{l.liked ? "♥" : ""}</td>
-                  <td className="hide-s">{l.rewatch ? "↻" : ""}</td>
+                  <td className="hide-s pk">{l.liked ? <Icon name="heart" size={14} fill /> : ""}</td>
+                  <td className="hide-s">{l.rewatch ? <Icon name="repeat" size={14} /> : ""}</td>
                   <td className="hide-s">{l.review ? "≡" : ""}</td>
                   {mine && <td><button className="btn ghost sm" onClick={() => del(l.id)} aria-label={`Delete ${l.title} entry`}>Delete</button></td>}
                 </tr>

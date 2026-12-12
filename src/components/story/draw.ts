@@ -330,7 +330,7 @@ async function drawFinished(c: C, d: StoryData, f: Fonts) {
   c.stroke();
 
   let y = cy + 100;
-  const tags = ["JUST FINISHED", d.liked && "♥ LIKED", d.rewatch && "REWATCH"].filter(Boolean).join("  ·  ");
+  const tags = ["JUST FINISHED", d.liked && "♥\uFE0E LIKED", d.rewatch && "REWATCH"].filter(Boolean).join("  ·  ");
   text(c, tags, x, y, `500 28px ${f.m}`, "rgba(255,255,255,.75)", "left", 6);
   y += 100;
   tl.forEach((l) => {
@@ -357,7 +357,7 @@ async function drawScore(c: C, d: StoryData, f: Fonts) {
   const tint = accent(img);
   backdrop(c, img, 90, 0.72);
   progressBars(c);
-  const tags = ["JUST FINISHED", d.liked && "♥ LIKED", d.rewatch && "REWATCH"].filter(Boolean).join("  ·  ");
+  const tags = ["JUST FINISHED", d.liked && "♥\uFE0E LIKED", d.rewatch && "REWATCH"].filter(Boolean).join("  ·  ");
   c.font = `800 88px ${f.d}`;
   const tl = wrap(c, a.title, W - 180, 3);
   c.font = `italic 400 56px ${f.s}`;

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Icon from "@/components/Icon";
 
 /* The anime's own trailer from AniList. Loads YouTube only after a tap (faster pages, no tracking until then). */
 export default function Trailer({ trailer, title, poster }: { trailer: { id: string; site: "youtube" | "dailymotion" }; title: string; poster: string | null }) {
@@ -30,7 +31,7 @@ export default function Trailer({ trailer, title, poster }: { trailer: { id: str
       )}
       {!play && (
         <a className="ext mono" href={external} target="_blank" rel="noreferrer">
-          ▶ {trailer.site === "youtube" ? "YouTube" : "Dailymotion"} ↗
+          <Icon name="play" size={13} /> {trailer.site === "youtube" ? "YouTube" : "Dailymotion"} <Icon name="ext" size={13} />
         </a>
       )}
     </div>

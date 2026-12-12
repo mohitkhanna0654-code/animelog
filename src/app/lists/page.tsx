@@ -11,7 +11,7 @@ export default function Lists() {
   const { user } = useAuth();
   const [lists, setLists] = useState<List[] | null>(null);
   useEffect(() => {
-    sb?.from("lists").select("*, profiles(handle,name,avatar_url), list_items(anime_id,title,cover,position)").eq("public", true).order("updated_at", { ascending: false }).limit(60)
+    sb?.from("lists").select("*, profiles!lists_user_id_fkey(handle,name,avatar_url), list_items(anime_id,title,cover,position)").eq("public", true).order("updated_at", { ascending: false }).limit(60)
       .then(({ data }) => setLists((data as List[]) || []));
   }, [sb]);
   return (

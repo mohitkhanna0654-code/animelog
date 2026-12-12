@@ -12,7 +12,7 @@ export default function RecentReviews({ animeId, limit = 6 }: { animeId?: number
   const [seen, setSeen] = useState<number | undefined>(undefined);
   useEffect(() => {
     if (!sb) return;
-    let q = sb.from("logs").select("*, profiles(handle,name,avatar_url)").not("review", "is", null).neq("review", "").order("created_at", { ascending: false }).limit(limit);
+    let q = sb.from("logs").select("*, profiles!logs_user_id_fkey(handle,name,avatar_url)").not("review", "is", null).neq("review", "").order("created_at", { ascending: false }).limit(limit);
     if (animeId) q = q.eq("anime_id", animeId);
     q.then(({ data }) => setRows((data as Log[]) || []));
   }, [sb, animeId, limit]);

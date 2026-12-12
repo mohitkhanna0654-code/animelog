@@ -43,7 +43,7 @@ export default function ListEditor() {
   }, [add]);
 
   if (!ready) return null;
-  if (!user) return <div className="wrap"><p className="status" style={{ marginTop: 40 }}><Link href="/login?next=/list/new"><b>Sign in</b></Link> to make a list.</p></div>;
+  if (!user) return <div className="wrap"><h1 className="pagehead">New list</h1><p className="status"><Link href="/login?next=/list/new"><b>Sign in</b></Link> to make a list.</p></div>;
 
   const move = (i: number, d: number) => {
     const j = i + d;
