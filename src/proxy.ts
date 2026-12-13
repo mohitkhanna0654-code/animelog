@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 
 /* Runs before every request:
    1. Rate-limits the API routes (per IP).
@@ -7,7 +8,7 @@ import { NextResponse, type NextRequest } from "next/server";
    3. Keeps the Supabase login session fresh. */
 
 const isDev = process.env.NODE_ENV === "development";
-const SUPA = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+const SUPA = SUPABASE_URL;
 const SUPA_HOST = SUPA ? new URL(SUPA).host : "";
 // A plain-http Supabase only happens when testing against a local copy.
 const SUPA_LOCAL = SUPA.startsWith("http://");
@@ -78,8 +79,8 @@ export async function proxy(request: NextRequest) {
   reqHeaders.set("Content-Security-Policy", policy);
 
   let response = NextResponse.next({ request: { headers: reqHeaders } });
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = SUPABASE_URL;
+  const key = SUPABASE_KEY;
   if (url && key && !request.nextUrl.pathname.startsWith("/api/")) {
     const sb = createServerClient(url, key, {
       cookies: {

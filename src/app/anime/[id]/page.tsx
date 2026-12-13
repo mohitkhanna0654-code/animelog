@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { anime, seasonName } from "@/lib/anilist";
@@ -15,14 +16,15 @@ import { SITE_URL } from "@/lib/site";
 
 type Props = { params: Promise<{ id: string }> };
 
-async function load(id: string) {
+// cache(): the page and its metadata share one lookup per request instead of asking AniList twice.
+const load = cache(async (id: string) => {
   try {
     return await anime(Number(id));
   } catch (e) {
     console.error(e);
     return undefined;
   }
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const a = await load((await params).id);

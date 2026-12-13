@@ -82,14 +82,29 @@ const toCard = (m: RawCard): Card => ({
   genres: m.genres || [],
 });
 
+// Each try gives up after 8 s, so a slow AniList never leaves a page hanging.
+// One retry for rate limits (429), server errors and network blips, waiting at most 3 s.
 async function gql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
-  const res = await fetch(ENDPOINT, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ query, variables }),
-    cache: "no-store", // unstable_cache below does the caching
-  });
-  if (!res.ok) throw new Error(`AniList ${res.status}`);
+  let res: Response | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      res = await fetch(ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ query, variables }),
+        cache: "no-store", // unstable_cache below does the caching
+        signal: AbortSignal.timeout(8000),
+      });
+    } catch (e) {
+      if (attempt) throw e;
+      await new Promise((r) => setTimeout(r, 600));
+      continue;
+    }
+    if (res.ok || attempt || (res.status !== 429 && res.status < 500)) break;
+    const wait = Math.min(3, Number(res.headers.get("retry-after")) || 1);
+    await new Promise((r) => setTimeout(r, wait * 1000));
+  }
+  if (!res || !res.ok) throw new Error(`AniList ${res?.status ?? "unreachable"}`);
   const json = await res.json();
   if (json.errors?.length) throw new Error(json.errors[0].message);
   return json.data as T;
