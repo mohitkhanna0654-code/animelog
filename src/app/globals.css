@@ -553,3 +553,4 @@ a.pc:hover .vf { opacity: 1 }
 .slotsearch .linkbtn { justify-self: start; font-size: 13px }
 
 button, a, input, select, label, summary { touch-action: manipulation }
+.foot-brand .coffee { margin-top: 6px; justify-self: start; display: inline-flex; gap: 6px; align-items: center }

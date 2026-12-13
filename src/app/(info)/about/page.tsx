@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { TAGLINE } from "@/lib/site";
+import { SUPPORT_URL, TAGLINE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "About",
@@ -25,6 +25,7 @@ export default function About() {
       </ul>
       <h2>Free, no ads</h2>
       <p>Animelog is free to use. We don&apos;t sell your data or show ads. Read the <Link href="/privacy">privacy policy</Link> for the details.</p>
+      {SUPPORT_URL && <p>If you enjoy Animelog, you can help keep it running by <a href={SUPPORT_URL} target="_blank" rel="noopener">buying us a coffee</a>.</p>}
       <h2>Credits</h2>
       <p>Anime titles, posters and trailer links come from the public <a href="https://anilist.co" target="_blank" rel="noreferrer">AniList</a> database. Trailers play from YouTube or Dailymotion. Animelog is a fan project and is not affiliated with AniList or with any studio or publisher. All anime titles and artwork belong to their owners.</p>
       <p>Something wrong or a feature you&apos;d like? <Link href="/contact">Get in touch</Link>.</p>

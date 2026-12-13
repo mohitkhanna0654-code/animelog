@@ -7,7 +7,8 @@ import AuthProvider from "@/components/AuthProvider";
 import Nav from "@/components/Nav";
 import Onboard from "@/components/Onboard";
 import ToastProvider from "@/components/Toast";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import Icon from "@/components/Icon";
+import { SITE_NAME, SITE_URL, SUPPORT_URL } from "@/lib/site";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--f-d" });
@@ -57,6 +58,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <div className="foot-brand">
                   <span className="logo sm"><span>Animelog</span></span>
                   <span className="mono">Your anime diary</span>
+                  {SUPPORT_URL && <a className="btn sm coffee" href={SUPPORT_URL} target="_blank" rel="noopener"><Icon name="coffee" size={15} /> Buy me a coffee</a>}
                 </div>
                 <nav className="foot-links" aria-label="Footer">
                   <div><b className="mono">Explore</b><Link href="/browse">Browse</Link><Link href="/lists">Lists</Link><Link href="/activity">Activity</Link></div>
