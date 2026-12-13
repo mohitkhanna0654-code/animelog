@@ -2,9 +2,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import AnimeSearch from "@/components/AnimeSearch";
+import PickSlots from "@/components/PickSlots";
 import { useAuth } from "@/components/AuthProvider";
-import { PosterImg } from "@/components/Poster";
 import { safeNext } from "@/lib/safe";
 import { supabase } from "@/lib/supabase/client";
 import type { Mini, Profile } from "@/lib/types";
@@ -60,15 +59,7 @@ function Setup({ profile }: { profile: Profile }) {
         <label htmlFor="wn">Display name</label>
         <input id="wn" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="What should we call you?" autoComplete="nickname" />
         <label>Four favourites <span className="opt">(optional)</span></label>
-        <div className="grid g4 favpick">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i}>
-              <div className="pc">{favs[i] ? <PosterImg title={favs[i].title} cover={favs[i].cover} /> : <div className="noimg">+</div>}</div>
-              {favs[i] && <button type="button" className="linkbtn" onClick={() => setFavs(favs.filter((_, k) => k !== i))}>Remove</button>}
-            </div>
-          ))}
-        </div>
-        {favs.length < 4 && <AnimeSearch onPick={(a) => setFavs([...favs, a].slice(0, 4))} exclude={favs.map((f) => f.id)} placeholder="Search for an anime you love" />}
+        <PickSlots items={favs} max={4} onChange={setFavs} placeholder="Search for an anime you love" />
         <button className="btn go wide" disabled={busy}>{busy ? "Saving…" : "Start logging"}</button>
         {msg && <p className="err" role="alert">{msg}</p>}
       </form>

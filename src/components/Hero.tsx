@@ -9,6 +9,7 @@ import Icon from "@/components/Icon";
 export default function Hero({ items, synopses }: { items: Card[]; synopses: Record<number, string> }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [x0, setX0] = useState<number | null>(null);
   useEffect(() => {
     if (paused || items.length < 2) return;
     const t = setTimeout(() => setI((x) => (x + 1) % items.length), 6500);
@@ -18,7 +19,15 @@ export default function Hero({ items, synopses }: { items: Card[]; synopses: Rec
   const h = items[i];
 
   return (
-    <section className="hero" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} aria-roledescription="carousel">
+    <section className="hero" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} aria-roledescription="carousel"
+      onTouchStart={(e) => setX0(e.touches[0].clientX)}
+      onTouchEnd={(e) => {
+        // Swipe left or right to change the slide.
+        if (x0 === null) return;
+        const dx = e.changedTouches[0].clientX - x0;
+        setX0(null);
+        if (Math.abs(dx) > 40) setI((v) => (v + (dx < 0 ? 1 : items.length - 1)) % items.length);
+      }}>
       {items.map((x, k) => (
         <div key={x.id} className={`bg ${k === i ? "" : "out"}`} aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}

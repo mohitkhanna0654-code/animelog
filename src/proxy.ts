@@ -92,7 +92,9 @@ export async function proxy(request: NextRequest) {
         },
       },
     });
-    await sb.auth.getUser();
+    // getClaims checks the login token on this server (no trip to Supabase unless the token needs
+    // refreshing), so page loads don't wait on the network just to keep you signed in.
+    await sb.auth.getClaims();
   }
   response.headers.set("Content-Security-Policy", policy);
   return response;

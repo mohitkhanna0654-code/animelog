@@ -8,6 +8,7 @@ import Modal from "../Modal";
 import { useToast } from "../Toast";
 import { canDraw, drawStory, STYLES, type Pick, type StoryData, type StyleId } from "./draw";
 import Icon from "@/components/Icon";
+import PickSlots from "@/components/PickSlots";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -42,6 +43,7 @@ export default function StoryMaker({ anime, episodes, rating = 0, picks, picksTi
   const [pTitle, setPTitle] = useState(picksTitle || "cozy picks ☁︎");
   const [top, setTop] = useState<Pick[]>(topIn || []);
   const [wl, setWl] = useState<Pick[]>([]);
+  const [myPicks, setMyPicks] = useState<Pick[] | null>(null); // null until the person edits the polaroid slots
   const [week, setWeek] = useState<Pick[]>([]);
   const [weekLabel, setWeekLabel] = useState("");
 
@@ -85,12 +87,16 @@ export default function StoryMaker({ anime, episodes, rating = 0, picks, picksTi
     episode, episodes, note: note.trim(),
     rating: stars, liked, rewatch, quote: quote.trim(),
     top, topTitle,
-    picks: picks?.length ? picks : wl, picksTitle: pTitle,
+    picks: myPicks ?? (picks?.length ? picks : wl), picksTitle: pTitle,
     week, weekLabel,
-  }), [profile, anime, episode, episodes, note, stars, liked, rewatch, quote, top, topTitle, picks, wl, pTitle, week, weekLabel]);
+  }), [profile, anime, episode, episodes, note, stars, liked, rewatch, quote, top, topTitle, picks, wl, myPicks, pTitle, week, weekLabel]);
 
   // If the chosen style has nothing to show (e.g. empty watchlist), fall back to the first one that does.
-  const shown: StyleId = canDraw(style, data) ? style : STYLES.find((s) => canDraw(s.id, data))?.id || style;
+  // Polaroid and Top 4 stay selectable when empty, because you can fill them right here.
+  const editable = (id: StyleId) => !!user && (id === "polaroid" || id === "top4");
+  const usable = (id: StyleId) => canDraw(id, data) || editable(id);
+  const shown: StyleId = usable(style) ? style : STYLES.find((s) => canDraw(s.id, data))?.id || style;
+  const empty = !canDraw(shown, data);
 
   useEffect(() => {
     if (!loaded || !canvas.current || !canDraw(shown, data)) return;
@@ -139,15 +145,15 @@ export default function StoryMaker({ anime, episodes, rating = 0, picks, picksTi
     <Modal title="Share to your story" onClose={onClose} wide>
       <div className="story">
         <div className="pv">
-          <canvas ref={canvas} width={1080} height={1920} aria-label="Story preview" />
-          {busy && <div className="busy mono">Drawing…</div>}
+          <canvas ref={canvas} style={empty ? { visibility: "hidden" } : undefined} width={1080} height={1920} aria-label="Story preview" />
+          {empty ? <div className="busy mono">Tap + to add anime</div> : busy && <div className="busy mono">Drawing…</div>}
         </div>
         <div>
           <div className="mono">Style</div>
           <div className="styles">
             {STYLES.map((s) => (
-              <button key={s.id} className={shown === s.id ? "on" : ""} disabled={!canDraw(s.id, data)} onClick={() => setStyle(s.id)}
-                title={canDraw(s.id, data) ? "" : s.id === "receipt" ? "Log something this week first" : s.id === "top4" ? "Pick favourites in Settings or rate some anime" : "Add anime to your watchlist first"}>
+              <button key={s.id} className={shown === s.id ? "on" : ""} disabled={!usable(s.id)} onClick={() => setStyle(s.id)}
+                title={usable(s.id) ? "" : s.id === "receipt" ? "Log something this week first" : s.id === "top4" ? "Pick favourites in Settings or rate some anime" : "Add anime to your watchlist first"}>
                 <b>{s.name}</b>
                 <span>{s.hint}</span>
               </button>
@@ -181,21 +187,23 @@ export default function StoryMaker({ anime, episodes, rating = 0, picks, picksTi
             <>
               <label htmlFor="st">Headline</label>
               <input id="st" value={topTitle} maxLength={40} onChange={(e) => setTopTitle(e.target.value)} />
-              <p className="mono" style={{ marginTop: 8 }}>{topIn?.length ? "Uses the first 4 from this list." : "Uses your 4 favourites (Settings), then your top-rated anime."}</p>
+              <label>Your 4 <span className="opt">tap a poster to swap it, + to add</span></label>
+              <PickSlots items={top.slice(0, 4)} max={4} onChange={setTop} />
             </>
           )}
           {shown === "polaroid" && (
             <>
               <label htmlFor="sp">Headline</label>
               <input id="sp" value={pTitle} maxLength={24} onChange={(e) => setPTitle(e.target.value)} />
-              <p className="mono" style={{ marginTop: 8 }}>{picks?.length ? "Uses the first 3 from this list." : "Uses the first 3 from your watchlist."}</p>
+              <label>Your 3 picks <span className="opt">tap a poster to swap it, + to add</span></label>
+              <PickSlots items={(data.picks || []).slice(0, 3)} max={3} onChange={setMyPicks} />
             </>
           )}
           {shown === "receipt" && <p className="mono" style={{ marginTop: 8 }}>Your diary from the last 7 days.</p>}
 
           <div className="acts" style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
-            {isPhone && <button className="btn grad" onClick={share} disabled={busy}><Icon name="share" /> Share to Instagram</button>}
-            <button className={`btn ${isPhone ? "" : "go"}`} onClick={save} disabled={busy}><Icon name="download" /> Save image</button>
+            {isPhone && <button className="btn grad" onClick={share} disabled={busy || empty}><Icon name="share" /> Share to Instagram</button>}
+            <button className={`btn ${isPhone ? "" : "go"}`} onClick={save} disabled={busy || empty}><Icon name="download" /> Save image</button>
           </div>
           <div className="howto">
             <b>On your phone:</b> tap <b>Share to Instagram</b>, pick Instagram, then Story.<br />

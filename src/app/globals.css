@@ -113,9 +113,11 @@ a.pc:hover .vf { opacity: 1 }
 .hero .acts { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap }
 .hero .acts .btn { background: #fff; border-color: #fff; color: #0b0b10 }
 .hero .acts .btn.alt { background: transparent; color: #fff }
-.hero .dots { display: flex; gap: 6px; margin-top: 26px }
-.hero .dots button { width: 22px; height: 3px; border: 0; background: #ffffff55; cursor: pointer; padding: 0; transition: width .3s, background .3s }
-.hero .dots button.on { width: 44px; background: #fff }
+.hero .dots { display: flex; gap: 2px; margin-top: 16px; margin-left: -4px }
+.hero .dots button { width: 30px; height: 28px; border: 0; background: none; cursor: pointer; padding: 0 4px; display: grid; align-items: center; transition: width .3s }
+.hero .dots button::before { content: ""; height: 3px; border-radius: 2px; background: #ffffff55; transition: background .3s }
+.hero .dots button.on { width: 52px }
+.hero .dots button.on::before { background: #fff }
 .hero .card { justify-self: center; width: min(300px, 100%); perspective: 900px }
 .hero .card .pc { transform: rotateY(-14deg) rotateX(4deg); box-shadow: 30px 40px 60px #000b; animation: float 6s ease-in-out infinite }
 @keyframes float { 50% { transform: rotateY(-8deg) rotateX(2deg) translateY(-8px) } }
@@ -537,3 +539,17 @@ a.pc:hover .vf { opacity: 1 }
 @keyframes shimmer { from { background-position: 200% 0 } to { background-position: -200% 0 } }
 @media (max-width: 700px) { .skel-head { grid-template-columns: 1fr } .sk-poster { width: 60%; margin: 0 auto } }
 @media (prefers-reduced-motion: reduce) { .sk { animation: none } }
+.skel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; margin-top: 26px }
+
+/* Poster slots you can fill by tapping (favourites, story picks) */
+.slots { margin-bottom: 14px }
+.slotgrid { display: grid; gap: 10px }
+.slot { position: relative }
+.slot > .pc { display: block; width: 100%; padding: 0; border: 1px solid var(--s3); cursor: pointer; background: var(--s2); border-radius: var(--r); overflow: hidden; touch-action: manipulation }
+.slot > .pc:hover, .slot.on > .pc { border-color: var(--ac); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ac) 35%, transparent) }
+.slot .plus { font-size: 34px; font-weight: 400; color: var(--ink) }
+.slot .x { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0,0,0,.72); color: #fff; font-size: 17px; line-height: 1; cursor: pointer; display: grid; place-items: center; touch-action: manipulation }
+.slotsearch { margin-top: 10px; display: grid; gap: 6px }
+.slotsearch .linkbtn { justify-self: start; font-size: 13px }
+
+button, a, input, select, label, summary { touch-action: manipulation }

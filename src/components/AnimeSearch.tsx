@@ -5,7 +5,7 @@ import type { Mini } from "@/lib/types";
 type Hit = Mini & { year?: number | null };
 
 /* Type-ahead search against AniList (through /api/search). */
-export default function AnimeSearch({ onPick, placeholder = "Search for an anime", exclude = [] }: { onPick: (a: Mini) => void; placeholder?: string; exclude?: number[] }) {
+export default function AnimeSearch({ onPick, placeholder = "Search for an anime", exclude = [], autoFocus }: { onPick: (a: Mini) => void; placeholder?: string; exclude?: number[]; autoFocus?: boolean }) {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
   const [err, setErr] = useState("");
@@ -31,7 +31,21 @@ export default function AnimeSearch({ onPick, placeholder = "Search for an anime
   }, [q]);
   return (
     <div>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
+      <input
+        value={q}
+        autoFocus={autoFocus}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        enterKeyHint="search"
+        onKeyDown={(e) => {
+          // Enter picks the top result instead of submitting the surrounding form.
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          const first = shown.find((h) => !exclude.includes(h.id));
+          if (first) { onPick({ id: first.id, title: first.title, cover: first.cover }); setQ(""); setHits([]); }
+        }}
+      />
       {err && <p className="mono">{err}</p>}
       {shown.length > 0 && (
         <div className="found">

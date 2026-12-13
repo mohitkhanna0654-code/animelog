@@ -33,8 +33,21 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
         setReady(true);
         return;
       }
+      // Show the last known profile at once, then refresh it from the database.
+      const key = `animelog:profile:${u.id}`;
+      try {
+        const cached = localStorage.getItem(key);
+        if (cached) {
+          setProfile(JSON.parse(cached) as Profile);
+          setReady(true);
+        }
+      } catch {}
       const { data } = await sb.from("profiles").select("*").eq("id", u.id).maybeSingle();
       setProfile((data as Profile) || null);
+      try {
+        if (data) localStorage.setItem(key, JSON.stringify(data));
+        else localStorage.removeItem(key);
+      } catch {}
       setReady(true);
     },
     [sb],
@@ -42,8 +55,11 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
 
   useEffect(() => {
     if (!sb) return;
-    sb.auth.getUser().then(({ data }) => load(data.user));
-    const { data: sub } = sb.auth.onAuthStateChange((_e, session) => load(session?.user ?? null));
+    // INITIAL_SESSION fires straight away from the saved login, so the page knows who you are
+    // without a network round trip. The database still checks every request (row level security).
+    const { data: sub } = sb.auth.onAuthStateChange((_e, session) => {
+      setTimeout(() => load(session?.user ?? null), 0); // never await Supabase inside this callback
+    });
     return () => sub.subscription.unsubscribe();
   }, [sb, load]);
 
@@ -52,6 +68,9 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   }, [load, user]);
 
   const signOut = useCallback(async () => {
+    try {
+      Object.keys(localStorage).filter((k) => k.startsWith("animelog:profile:")).forEach((k) => localStorage.removeItem(k));
+    } catch {}
     await sb?.auth.signOut();
     setUser(null);
     setProfile(null);

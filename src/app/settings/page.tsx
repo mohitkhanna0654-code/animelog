@@ -6,8 +6,7 @@ import { supabase } from "@/lib/supabase/client";
 import type { Mini, Profile } from "@/lib/types";
 import { useAuth } from "@/components/AuthProvider";
 import AccountBox from "@/components/AccountBox";
-import AnimeSearch from "@/components/AnimeSearch";
-import { PosterImg } from "@/components/Poster";
+import PickSlots from "@/components/PickSlots";
 import { useToast } from "@/components/Toast";
 
 export default function Settings() {
@@ -60,15 +59,7 @@ function Form({ profile, uid }: { profile: Profile; uid: string }) {
         <label htmlFor="b">Bio</label>
         <textarea id="b" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={300} style={{ minHeight: 80 }} />
         <label>Four favourites</label>
-        <div className="grid g4" style={{ marginBottom: 12 }}>
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i}>
-              <div className="pc">{favs[i] ? <PosterImg title={favs[i].title} cover={favs[i].cover} /> : <div className="noimg">+</div>}</div>
-              {favs[i] && <button type="button" className="btn ghost sm" onClick={() => setFavs(favs.filter((_, k) => k !== i))}>Remove</button>}
-            </div>
-          ))}
-        </div>
-        {favs.length < 4 && <AnimeSearch onPick={(a) => setFavs([...favs, a].slice(0, 4))} exclude={favs.map((f) => f.id)} placeholder="Add a favourite" />}
+        <PickSlots items={favs} max={4} onChange={setFavs} placeholder="Add a favourite" />
         <div style={{ marginTop: 24 }}><button className="btn go" disabled={busy}>{busy ? "Saving…" : "Save profile"}</button></div>
       </form>
     </div>
