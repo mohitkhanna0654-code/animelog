@@ -423,3 +423,18 @@ begin
 end $$;
 revoke execute on function public.delete_account() from public, anon;
 grant execute on function public.delete_account() to authenticated;
+
+-- =====================================================================
+-- API access. Granted here explicitly so the site works even when the project was created with
+-- "Grant API access to new tables automatically" switched off. Row level security (above) still
+-- decides which rows each person can see or change; visitors who aren't signed in only get to read.
+do $$
+declare t text;
+begin
+  foreach t in array array['profiles','anime_status','logs','review_likes','comments','lists','list_items','list_likes','follows','episode_ratings'] loop
+    execute format('grant select on public.%I to anon, authenticated', t);
+    execute format('grant insert, update, delete on public.%I to authenticated', t);
+    execute format('grant all on public.%I to service_role', t);
+  end loop;
+end $$;
+grant usage on schema public to anon, authenticated, service_role;
