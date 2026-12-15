@@ -225,15 +225,28 @@ function stars(c: C, rating: number, x: number, y: number, r: number, gap: numbe
   }
 }
 
-function footer(c: C, f: Fonts, handle: string, color: string, y = H - 110, align: CanvasTextAlign = "left", x = 90) {
-  text(c, `@${handle} · ANIMELOG`, x, y, `500 30px ${f.m}`, color, align, 4);
-}
+/* Instagram and Snapchat draw their own UI over a story: name and progress bar at the top,
+   the reply box at the bottom. Keep everything that matters between these two lines. */
+export const SAFE_TOP = 250, SAFE_BOTTOM = 1690;
+const CREDIT_Y = 1630;
 
-function progressBars(c: C) {
-  // Instagram-style story bar at the top, so the preview reads as a story.
-  c.fillStyle = "rgba(255,255,255,.35)";
-  rr(c, 40, 34, W - 80, 7, 4);
+/* The "credits" signature: a hairline, LOGGED BY @HANDLE on the left, the animelog. wordmark on the right. */
+function footer(c: C, f: Fonts, handle: string, tone: "light" | "dark", y = CREDIT_Y, x = 90, w = W - 180) {
+  const light = tone === "light";
+  c.fillStyle = light ? "rgba(255,255,255,.28)" : "rgba(29,26,36,.2)";
+  c.fillRect(x, y, w, 2);
+  c.font = `800 38px ${f.d}`;
+  const ww = c.measureText("animelog").width, dot = 5;
+  const ink = light ? "rgba(255,255,255,.94)" : "#1d1a24";
+  const right = x + w - dot * 3;
+  text(c, "animelog", right - ww, y + 56, `800 38px ${f.d}`, ink);
+  c.beginPath();
+  c.arc(right + dot * 1.4, y + 56 - dot, dot, 0, Math.PI * 2);
+  c.fillStyle = ink;
   c.fill();
+  c.font = `500 24px ${f.m}`;
+  const who = wrap(c, `LOGGED BY @${handle.toUpperCase()}`, w - ww - 80, 1)[0];
+  text(c, who, x, y + 52, `500 24px ${f.m}`, light ? "rgba(255,255,255,.66)" : "#7a7180", "left", 4);
 }
 
 /* ---------- styles ---------- */
@@ -250,12 +263,11 @@ async function drawNow(c: C, d: StoryData, f: Fonts) {
   g.addColorStop(1, "rgba(11,11,16,.94)");
   c.fillStyle = g;
   c.fillRect(0, 0, W, H);
-  progressBars(c);
-  text(c, "ANIMELOG · NOW WATCHING", W / 2, 150, `500 32px ${f.m}`, "#ffffffdd", "center", 6);
-  poster(c, img, a.title, 230, 230, 620, 930, -2, 22, f);
+  text(c, "NOW WATCHING", W / 2, 300, `500 32px ${f.m}`, "#ffffffdd", "center", 6);
+  poster(c, img, a.title, 286, 350, 508, 760, -2, 22, f);
   c.font = `800 92px ${f.d}`;
   const lines = wrap(c, a.title, W - 180, 2);
-  let y = 1330;
+  let y = 1230;
   lines.forEach((l) => {
     text(c, l, 90, y, `800 92px ${f.d}`, "#fff");
     y += 92;
@@ -272,23 +284,22 @@ async function drawNow(c: C, d: StoryData, f: Fonts) {
       c.fillStyle = accent(img);
       c.fill();
     }
-    y += 110;
+    y += 100;
   }
   if (d.note) {
-    c.font = `italic 400 62px ${f.s}`;
+    c.font = `italic 400 54px ${f.s}`;
     wrap(c, `“${d.note}”`, W - 180, 2).forEach((l) => {
-      text(c, l, 90, y, `italic 400 62px ${f.s}`, "#fff");
-      y += 72;
+      text(c, l, 90, y, `italic 400 54px ${f.s}`, "#fff");
+      y += 64;
     });
   }
-  footer(c, f, d.handle, "#ffffffb0");
+  footer(c, f, d.handle, "light");
 }
 
 async function drawFinished(c: C, d: StoryData, f: Fonts) {
   const a = d.anime!;
   const img = await loadImg(a.cover);
   backdrop(c, img, 50, 0.22);
-  progressBars(c);
   // measure the card's text first so the glass hugs it
   const cx = 70, cw = W - 140, x = cx + 60, max = cw - 120;
   c.font = `800 84px ${f.d}`;
@@ -296,9 +307,9 @@ async function drawFinished(c: C, d: StoryData, f: Fonts) {
   c.font = `italic 400 50px ${f.s}`;
   const ql = d.quote ? wrap(c, `“${d.quote}”`, max, 5) : [];
   const ch = 100 + tl.length * 88 + (d.rating ? 100 : 0) + (ql.length ? 30 + ql.length * 62 : 0) + 190;
-  const cy = H - 120 - ch;
-  const ph = Math.min(820, cy - 190), pw = Math.round(ph * 0.686);
-  poster(c, img, a.title, (W - pw) / 2, 130 + (cy - 130 - ph) / 2 - 10, pw, ph, 0, 20, f);
+  const cy = SAFE_BOTTOM + 30 - ch;
+  const ph = Math.min(820, cy - SAFE_TOP - 60), pw = Math.round(ph * 0.686);
+  poster(c, img, a.title, (W - pw) / 2, SAFE_TOP + (cy - SAFE_TOP - ph) / 2 - 10, pw, ph, 0, 20, f);
   // frosted glass card: a sharper-blurred copy of the backdrop, clipped to the card
   c.save();
   c.shadowColor = "rgba(0,0,0,.35)";
@@ -348,7 +359,7 @@ async function drawFinished(c: C, d: StoryData, f: Fonts) {
       y += 62;
     });
   }
-  footer(c, f, d.handle, "rgba(255,255,255,.65)", cy + ch - 60, "left", x);
+  footer(c, f, d.handle, "light", cy + ch - 116, x, max);
 }
 
 async function drawScore(c: C, d: StoryData, f: Fonts) {
@@ -356,14 +367,13 @@ async function drawScore(c: C, d: StoryData, f: Fonts) {
   const img = await loadImg(a.cover);
   const tint = accent(img);
   backdrop(c, img, 90, 0.72);
-  progressBars(c);
   const tags = ["JUST FINISHED", d.liked && "♥\uFE0E LIKED", d.rewatch && "REWATCH"].filter(Boolean).join("  ·  ");
   c.font = `800 88px ${f.d}`;
   const tl = wrap(c, a.title, W - 180, 3);
   c.font = `italic 400 56px ${f.s}`;
-  const ql = d.quote ? wrap(c, `“${d.quote}”`, W - 180, 4) : [];
+  const ql = d.quote ? wrap(c, `“${d.quote}”`, W - 180, 3) : [];
   const block = 120 + tl.length * 92 + 640 + (ql.length ? 60 + ql.length * 68 : 0);
-  let y = Math.max(200, (H - block) / 2 + 40);
+  let y = SAFE_TOP + 50 + Math.max(0, (CREDIT_Y - 60 - SAFE_TOP - 50 - block) / 2);
   text(c, tags, 90, y, `500 30px ${f.m}`, "rgba(255,255,255,.7)", "left", 6);
   y += 120;
   tl.forEach((l) => {
@@ -392,7 +402,7 @@ async function drawScore(c: C, d: StoryData, f: Fonts) {
       y += 68;
     });
   }
-  footer(c, f, d.handle, "rgba(255,255,255,.6)");
+  footer(c, f, d.handle, "light");
 }
 
 async function drawTop4(c: C, d: StoryData, f: Fonts) {
@@ -401,31 +411,32 @@ async function drawTop4(c: C, d: StoryData, f: Fonts) {
   const tint = accent(imgs.find(Boolean) || null);
   c.fillStyle = "#0b0b10";
   c.fillRect(0, 0, W, H);
-  progressBars(c);
-  text(c, `@${d.handle.toUpperCase()} RECOMMENDS`, 90, 170, `500 32px ${f.m}`, "#9a96a6", "left", 6);
+  text(c, `@${d.handle.toUpperCase()} RECOMMENDS`, 90, 300, `500 32px ${f.m}`, "#9a96a6", "left", 6);
   const words = (d.topTitle || "4 anime that changed me").split(/\s+/).filter(Boolean);
   const mid = Math.ceil(words.length / 2);
   const lines = [words.slice(0, mid).join(" "), words.slice(mid).join(" ")].filter(Boolean);
-  let size = 110;
+  let size = 100;
   c.font = `800 ${size}px ${f.d}`;
   while (size > 56 && Math.max(...lines.map((l) => c.measureText(l).width)) > W - 180) c.font = `800 ${(size -= 4)}px ${f.d}`;
-  lines.forEach((l, i) => text(c, l, 90, 290 + i * size, `800 ${size}px ${f.d}`, i ? tint : "#fff"));
-  const pw = 420, ph = 630, gx = 60, x0 = (W - 2 * pw - gx) / 2, y0 = 480;
+  lines.forEach((l, i) => text(c, l, 90, 405 + i * size, `800 ${size}px ${f.d}`, i ? tint : "#fff"));
+  // two rows of posters sized to fit between the headline and the credits line
+  const y0 = 405 + (lines.length - 1) * size + 70, rowGap = 96;
+  const ph = Math.floor((CREDIT_Y - 90 - y0 - rowGap) / 2), pw = Math.round(ph * 0.667), gx = 70, x0 = (W - 2 * pw - gx) / 2;
   items.forEach((p, i) => {
-    const x = x0 + (i % 2) * (pw + gx), y = y0 + Math.floor(i / 2) * (ph + 110);
+    const x = x0 + (i % 2) * (pw + gx), y = y0 + Math.floor(i / 2) * (ph + rowGap);
     poster(c, imgs[i], p.title, x, y, pw, ph, 0, 16, f);
     c.beginPath();
     c.arc(x + 6, y + 6, 40, 0, Math.PI * 2);
     c.fillStyle = "#fff";
     c.fill();
     text(c, String(i + 1), x + 6, y + 22, `800 46px ${f.d}`, "#0b0b10", "center");
-    if (p.rating) stars(c, p.rating, x + 4, y + ph + 42, 17, 8, tint, "rgba(255,255,255,.15)");
+    if (p.rating) stars(c, p.rating, x + 4, y + ph + 38, 16, 7, tint, "rgba(255,255,255,.15)");
     else {
-      c.font = `600 30px ${f.d}`;
-      text(c, wrap(c, p.title, pw, 1)[0], x, y + ph + 52, `600 30px ${f.d}`, "#c9c5d3");
+      c.font = `600 28px ${f.d}`;
+      text(c, wrap(c, p.title, pw, 1)[0], x, y + ph + 44, `600 28px ${f.d}`, "#c9c5d3");
     }
   });
-  text(c, "SEE MY FULL LIST ON ANIMELOG →", 90, H - 110, `500 30px ${f.m}`, "#9a96a6", "left", 4);
+  footer(c, f, d.handle, "light");
 }
 
 async function drawPolaroid(c: C, d: StoryData, f: Fonts) {
@@ -433,16 +444,15 @@ async function drawPolaroid(c: C, d: StoryData, f: Fonts) {
   const imgs = await Promise.all(items.map((p) => loadImg(p.cover)));
   c.fillStyle = "#f4efe6";
   c.fillRect(0, 0, W, H);
-  progressBars(c);
-  text(c, "WATCH THESE NEXT", 90, 170, `500 32px ${f.m}`, "#7a7180", "left", 6);
-  text(c, d.picksTitle || "cozy picks ☁︎", 90, 290, `800 104px ${f.d}`, "#1d1a24");
+  text(c, "WATCH THESE NEXT", 90, 300, `500 32px ${f.m}`, "#7a7180", "left", 6);
+  text(c, d.picksTitle || "cozy picks ☁︎", 90, 405, `800 96px ${f.d}`, "#1d1a24");
   const spots = [
-    { x: 70, y: 380, r: -6 },
-    { x: 470, y: 760, r: 5 },
-    { x: 130, y: 1150, r: -3 },
+    { x: 90, y: 470, r: -6 },
+    { x: 570, y: 760, r: 5 },
+    { x: 170, y: 1050, r: -3 },
   ];
   items.forEach((p, i) => {
-    const s = spots[i], w = 480, ih = 480, pad = 26, h = ih + pad + 120;
+    const s = spots[i], w = 410, ih = 410, pad = 24, h = ih + pad + 104;
     c.save();
     c.translate(s.x + w / 2, s.y + h / 2);
     c.rotate((s.r * Math.PI) / 180);
@@ -462,24 +472,23 @@ async function drawPolaroid(c: C, d: StoryData, f: Fonts) {
       c.fill();
     }
     c.restore();
-    c.font = `italic 400 46px ${f.s}`;
-    text(c, wrap(c, p.title, w - 60, 1)[0], 0, h / 2 - 50, `italic 400 46px ${f.s}`, "#2b2730", "center");
+    c.font = `italic 400 40px ${f.s}`;
+    text(c, wrap(c, p.title, w - 60, 1)[0], 0, h / 2 - 44, `italic 400 40px ${f.s}`, "#2b2730", "center");
     c.rotate((-4 * Math.PI) / 180);
     c.fillStyle = "rgba(214,200,172,.82)";
     c.fillRect(-70, -h / 2 - 26, 140, 52);
     c.restore();
   });
-  footer(c, f, d.handle, "#7a7180");
+  footer(c, f, d.handle, "dark");
 }
 
 async function drawReceipt(c: C, d: StoryData, f: Fonts) {
   const items = (d.week || []).slice(0, 7);
   const imgs = await Promise.all(items.map((p) => loadImg(p.cover)));
   backdrop(c, imgs.find(Boolean) || null, 60, 0.45);
-  progressBars(c);
-  const rowH = 132;
-  const ph = 520 + items.length * rowH + 420;
-  const px = 90, pw = W - 180, py = Math.max(110, (H - ph) / 2);
+  const rowH = 104;
+  const ph = 330 + items.length * rowH + 470;
+  const px = 90, pw = W - 180, py = Math.max(200, (H - ph) / 2 - 40);
   // paper with zigzag top and bottom
   c.save();
   c.shadowColor = "rgba(11,11,16,.2)";
@@ -502,11 +511,9 @@ async function drawReceipt(c: C, d: StoryData, f: Fonts) {
   c.fill();
   c.restore();
   const cx = W / 2, ink = "#1d1a24", soft = "#6b6470";
-  let y = py + 110;
-  text(c, "★ ANIMELOG ★", cx, y, `500 32px ${f.m}`, ink, "center", 6);
-  y += 100;
+  let y = py + 120;
   text(c, "MY WEEK IN ANIME", cx, y, `800 78px ${f.d}`, ink, "center");
-  y += 64;
+  y += 60;
   text(c, (d.weekLabel || "THIS WEEK").toUpperCase(), cx, y, `500 28px ${f.m}`, soft, "center", 4);
   const dash = (yy: number) => {
     c.save();
@@ -519,20 +526,20 @@ async function drawReceipt(c: C, d: StoryData, f: Fonts) {
     c.stroke();
     c.restore();
   };
-  y += 50;
+  y += 44;
   dash(y);
-  y += 40;
+  y += 30;
   items.forEach((p, i) => {
     const tx = px + 60;
-    poster(c, imgs[i], p.title, tx, y, 70, 105, 0, 6, f);
-    c.font = `600 38px ${f.d}`;
-    text(c, wrap(c, p.title, pw - 420, 1)[0], tx + 100, y + 48, `600 38px ${f.d}`, ink);
-    text(c, (p.day || "").toUpperCase(), tx + 100, y + 92, `500 26px ${f.m}`, soft, "left", 4);
-    if (p.rating) stars(c, p.rating, px + pw - 60, y + 52, 18, 6, ink, "#e2dfe6", "right");
+    poster(c, imgs[i], p.title, tx, y, 58, 87, 0, 6, f);
+    c.font = `600 36px ${f.d}`;
+    text(c, wrap(c, p.title, pw - 400, 1)[0], tx + 86, y + 40, `600 36px ${f.d}`, ink);
+    text(c, (p.day || "").toUpperCase(), tx + 86, y + 78, `500 24px ${f.m}`, soft, "left", 4);
+    if (p.rating) stars(c, p.rating, px + pw - 60, y + 44, 17, 6, ink, "#e2dfe6", "right");
     y += rowH;
   });
   dash(y);
-  y += 70;
+  y += 60;
   const rated = items.filter((p) => p.rating);
   const avg = rated.length ? rated.reduce((s, p) => s + (p.rating || 0), 0) / rated.length / 2 : 0;
   const best = rated.slice().sort((a, b) => (b.rating || 0) - (a.rating || 0))[0];
@@ -540,7 +547,7 @@ async function drawReceipt(c: C, d: StoryData, f: Fonts) {
     text(c, k, px + 60, y, `500 30px ${f.m}`, ink, "left", 4);
     c.font = `500 30px ${f.m}`;
     text(c, wrap(c, v, pw - 420, 1)[0], px + pw - 60, y, `500 30px ${f.m}`, ink, "right", 2);
-    y += 58;
+    y += 52;
   };
   line("ENTRIES", String(items.length));
   if (rated.length) line("AVG RATING", `${avg.toFixed(1)} / 5`);
@@ -555,11 +562,10 @@ async function drawReceipt(c: C, d: StoryData, f: Fonts) {
   while (bx < px + pw - 120) {
     seed = (seed * 9301 + 49297) % 233280;
     const bw = 3 + (seed % 3) * 3;
-    c.fillRect(bx, y, bw, 90);
+    c.fillRect(bx, y, bw, 70);
     bx += bw + 4 + (seed % 2) * 4;
   }
-  y += 150;
-  text(c, `@${d.handle.toUpperCase()} · THANK YOU, COME AGAIN`, cx, y, `500 26px ${f.m}`, soft, "center", 3);
+  footer(c, f, d.handle, "dark", y + 110, px + 60, pw - 120);
 }
 
 export async function drawStory(canvas: HTMLCanvasElement, style: StyleId, d: StoryData) {
