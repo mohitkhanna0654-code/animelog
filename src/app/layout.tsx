@@ -24,7 +24,7 @@ const bask = localFont({
 });
 const mono = Zilla_Slab({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--f-m" });
 
-const DESC = "Animelog is a free anime diary. Log the anime you watch, rate it in half stars, write reviews, build lists, follow friends and share it all to your Instagram story.";
+const DESC = "Animelog is a free anime diary. Log the anime you watch, rate it in half stars, write reviews, build lists, follow friends and share it all to your Instagram or Snapchat story.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

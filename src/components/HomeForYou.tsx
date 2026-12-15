@@ -41,7 +41,7 @@ export default function HomeForYou() {
         <div className="welcome-foot">
           <div>
             <div className="serif">Track anime you&apos;ve watched. Save those you want to see.</div>
-            <div style={{ color: "var(--ink)", fontSize: 14 }}>Half-star ratings, a diary, reviews, ranked lists, friends, and Instagram story cards.</div>
+            <div style={{ color: "var(--ink)", fontSize: 14 }}>Half-star ratings, a diary, reviews, ranked lists, friends, and story cards for Instagram and Snapchat.</div>
           </div>
           <Link href="/login" className="btn go">Create your profile</Link>
         </div>

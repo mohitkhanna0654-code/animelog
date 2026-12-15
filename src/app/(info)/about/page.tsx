@@ -4,7 +4,7 @@ import { SUPPORT_URL, TAGLINE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "Animelog is a free anime diary: log what you watch, rate in half stars, write reviews, build lists, follow friends and share to your Instagram story.",
+  description: "Animelog is a free anime diary: log what you watch, rate in half stars, write reviews, build lists, follow friends and share to your Instagram or Snapchat story.",
   alternates: { canonical: "/about" },
 };
 
@@ -21,7 +21,7 @@ export default function About() {
         <li><b>Episode heat</b> shows where a series gets good, from fans&apos; episode ratings.</li>
         <li><b>Spoiler shield</b> hides reviews that go past the episode you&apos;re on.</li>
         <li><b>Lists, favourites and follows</b> to share what you love.</li>
-        <li><b>Story cards</b> you can post straight to your Instagram story.</li>
+        <li><b>Story cards</b> you can post straight to your Instagram or Snapchat story.</li>
       </ul>
       <h2>Free, no ads</h2>
       <p>Animelog is free to use. We don&apos;t sell your data or show ads. Read the <Link href="/privacy">privacy policy</Link> for the details.</p>

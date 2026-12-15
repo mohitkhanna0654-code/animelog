@@ -47,6 +47,7 @@ label.ck { display: flex; gap: 8px; align-items: center; text-transform: none; l
 .btn.go { background: var(--ac); border-color: var(--ac); color: var(--on) }
 .btn.go:hover { color: #0b0b10 }
 .btn.grad { background: var(--ac); border: 0; color: var(--on) }
+.btn.snap { background: #fffc00; border: 0; color: #111 }
 .btn.sm { min-height: 34px; padding: 5px 12px; font-size: 11px }
 .btn.ghost { background: none; border-color: transparent; color: var(--ink) }
 .btn.ghost:hover { color: var(--wh); border-color: var(--s3) }
@@ -554,3 +555,6 @@ a.pc:hover .vf { opacity: 1 }
 
 button, a, input, select, label, summary { touch-action: manipulation }
 .foot-brand .coffee { margin-top: 6px; justify-self: start; display: inline-flex; gap: 6px; align-items: center }
+.modal .acts.storyacts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px }
+.storyacts .btn { justify-content: center; width: 100%; min-width: 0; padding-left: 10px; padding-right: 10px; letter-spacing: .04em; white-space: nowrap }
+.storyacts .btn:last-child:nth-child(odd) { grid-column: 1 / -1 }

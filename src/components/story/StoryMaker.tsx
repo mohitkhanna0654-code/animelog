@@ -123,14 +123,16 @@ export default function StoryMaker({ anime, episodes, rating = 0, picks, picksTi
     a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    toast("Saved. Add it from your photos in Instagram");
+    toast("Saved. Add it to your Instagram or Snapchat story from your photos");
   };
 
-  const share = async () => {
+  // The phone's share sheet lists every app that takes photos, Instagram and Snapchat included.
+  const share = async (app: "Instagram" | "Snapchat") => {
     const b = await blob();
     if (!b) return;
     const file = new File([b], name, { type: "image/png" });
     if (navigator.canShare?.({ files: [file] })) {
+      toast(app === "Snapchat" ? "Pick Snapchat, then add it to My Story" : "Pick Instagram, then Story");
       try {
         await navigator.share({ files: [file] });
       } catch {
@@ -201,13 +203,14 @@ export default function StoryMaker({ anime, episodes, rating = 0, picks, picksTi
           )}
           {shown === "receipt" && <p className="mono" style={{ marginTop: 8 }}>Your diary from the last 7 days.</p>}
 
-          <div className="acts" style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
-            {isPhone && <button className="btn grad" onClick={share} disabled={busy || empty}><Icon name="share" /> Share to Instagram</button>}
+          <div className="acts storyacts">
+            {isPhone && <button className="btn grad" onClick={() => share("Instagram")} disabled={busy || empty}><Icon name="share" /> Instagram</button>}
+            {isPhone && <button className="btn snap" onClick={() => share("Snapchat")} disabled={busy || empty}><Icon name="share" /> Snapchat</button>}
             <button className={`btn ${isPhone ? "" : "go"}`} onClick={save} disabled={busy || empty}><Icon name="download" /> Save image</button>
           </div>
           <div className="howto">
-            <b>On your phone:</b> tap <b>Share to Instagram</b>, pick Instagram, then Story.<br />
-            <b>On a computer:</b> save the image, send it to your phone, then add it to your story from your photos.
+            <b>On your phone:</b> tap <b>Instagram</b> or <b>Snapchat</b>, pick the app in the list, then add it to your story.<br />
+            <b>On a computer:</b> save the image, send it to your phone, then add it to your Instagram or Snapchat story from your photos.
           </div>
           {!user && <p className="mono" style={{ marginTop: 10 }}>Sign in to unlock My top 4, Polaroid picks and Weekly receipt.</p>}
         </div>
