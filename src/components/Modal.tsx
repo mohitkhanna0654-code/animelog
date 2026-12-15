@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import Icon from "@/components/Icon";
 
 export default function Modal({ title, onClose, wide, children }: { title: string; onClose: () => void; wide?: boolean; children: React.ReactNode }) {
@@ -13,7 +14,10 @@ export default function Modal({ title, onClose, wide, children }: { title: strin
       document.body.style.overflow = o;
     };
   }, [onClose]);
-  return (
+  // Render on <body> so a parent with a transform or blur (like the sticky side panel) can't trap or clip it.
+  // Modals only open after a tap, so document always exists here.
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <div className="modal" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`box ${wide ? "wide" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="hd">
@@ -22,6 +26,7 @@ export default function Modal({ title, onClose, wide, children }: { title: strin
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

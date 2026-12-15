@@ -16,7 +16,7 @@ export default function PickSlots({ items, max, onChange, placeholder = "Search 
   };
   return (
     <div className="slots">
-      <div className="slotgrid" style={{ gridTemplateColumns: `repeat(${max}, 1fr)` }}>
+      <div className="slotgrid" style={{ gridTemplateColumns: `repeat(${max}, minmax(0, 128px))` }}>
         {Array.from({ length: max }, (_, i) => {
           const it = items[i];
           const slot = it ? i : items.length; // empty slots fill from the left

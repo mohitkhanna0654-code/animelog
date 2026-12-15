@@ -141,14 +141,15 @@ export default function StoryMaker({ anime, episodes, rating = 0, picks, picksTi
     } else save();
   };
 
-  const isPhone = typeof navigator !== "undefined" && !!navigator.canShare;
+  // Phones and tablets: share straight to apps. Desktop browsers that can share (e.g. Chrome on Windows) still get Save.
+  const isPhone = typeof navigator !== "undefined" && !!navigator.canShare && window.matchMedia("(pointer: coarse)").matches;
 
   return (
     <Modal title="Share to your story" onClose={onClose} wide>
       <div className="story">
         <div className="pv">
           <canvas ref={canvas} style={empty ? { visibility: "hidden" } : undefined} width={1080} height={1920} aria-label="Story preview" />
-          {empty ? <div className="busy mono">Tap + to add anime</div> : busy && <div className="busy mono">Drawing…</div>}
+          {empty ? <div className="busy mono">{isPhone ? "Tap" : "Click"} + to add anime</div> : busy && <div className="busy mono">Drawing…</div>}
         </div>
         <div>
           <div className="mono">Style</div>
@@ -189,7 +190,7 @@ export default function StoryMaker({ anime, episodes, rating = 0, picks, picksTi
             <>
               <label htmlFor="st">Headline</label>
               <input id="st" value={topTitle} maxLength={40} onChange={(e) => setTopTitle(e.target.value)} />
-              <label>Your 4 <span className="opt">tap a poster to swap it, + to add</span></label>
+              <label>Your 4 <span className="opt">choose a poster to swap it, + to add</span></label>
               <PickSlots items={top.slice(0, 4)} max={4} onChange={setTop} />
             </>
           )}
@@ -197,7 +198,7 @@ export default function StoryMaker({ anime, episodes, rating = 0, picks, picksTi
             <>
               <label htmlFor="sp">Headline</label>
               <input id="sp" value={pTitle} maxLength={24} onChange={(e) => setPTitle(e.target.value)} />
-              <label>Your 3 picks <span className="opt">tap a poster to swap it, + to add</span></label>
+              <label>Your 3 picks <span className="opt">choose a poster to swap it, + to add</span></label>
               <PickSlots items={(data.picks || []).slice(0, 3)} max={3} onChange={setMyPicks} />
             </>
           )}
@@ -209,8 +210,11 @@ export default function StoryMaker({ anime, episodes, rating = 0, picks, picksTi
             <button className={`btn ${isPhone ? "" : "go"}`} onClick={save} disabled={busy || empty}><Icon name="download" /> Save image</button>
           </div>
           <div className="howto">
-            <b>On your phone:</b> tap <b>Instagram</b> or <b>Snapchat</b>, pick the app in the list, then add it to your story.<br />
-            <b>On a computer:</b> save the image, send it to your phone, then add it to your Instagram or Snapchat story from your photos.
+            {isPhone ? (
+              <>Tap <b>Instagram</b> or <b>Snapchat</b>, pick the app in the list, then add it to your story.</>
+            ) : (
+              <>Save the image, send it to your phone, then add it to your Instagram or Snapchat story from your photos.</>
+            )}
           </div>
           {!user && <p className="mono" style={{ marginTop: 10 }}>Sign in to unlock My top 4, Polaroid picks and Weekly receipt.</p>}
         </div>
