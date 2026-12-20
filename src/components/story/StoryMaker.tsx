@@ -111,6 +111,37 @@ export default function StoryMaker({ anime, episodes, rating = 0, picks, picksTi
     };
   }, [shown, data, loaded]);
 
+  // Small live previews of every style, drawn off-screen after the main preview settles.
+  const [thumbs, setThumbs] = useState<Partial<Record<StyleId, string>>>({});
+  useEffect(() => {
+    if (!loaded) return;
+    let live = true;
+    const t = setTimeout(async () => {
+      const big = document.createElement("canvas");
+      const small = document.createElement("canvas");
+      small.width = 216;
+      small.height = 384;
+      const sc = small.getContext("2d")!;
+      for (const st of STYLES) {
+        if (!live) return;
+        if (!canDraw(st.id, data)) continue;
+        try {
+          await drawStory(big, st.id, data);
+          sc.clearRect(0, 0, 216, 384);
+          sc.drawImage(big, 0, 0, 216, 384);
+          const url = small.toDataURL("image/jpeg", 0.72);
+          if (live) setThumbs((m) => ({ ...m, [st.id]: url }));
+        } catch {
+          /* leave the plain tile */
+        }
+      }
+    }, 700);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [data, loaded]);
+
   const blob = () => new Promise<Blob | null>((res) => canvas.current!.toBlob(res, "image/png"));
   const name = `animelog-${shown}.png`;
 
@@ -154,14 +185,20 @@ export default function StoryMaker({ anime, episodes, rating = 0, picks, picksTi
         <div>
           <div className="mono">Style</div>
           <div className="styles">
-            {STYLES.map((s) => (
-              <button key={s.id} className={shown === s.id ? "on" : ""} disabled={!usable(s.id)} onClick={() => setStyle(s.id)}
-                title={usable(s.id) ? "" : s.id === "receipt" ? "Log something this week first" : s.id === "top4" ? "Pick favourites in Settings or rate some anime" : "Add anime to your watchlist first"}>
-                <b>{s.name}</b>
-                <span>{s.hint}</span>
-              </button>
-            ))}
+            {STYLES.map((s) => {
+              const ok = usable(s.id);
+              return (
+                <button key={s.id} className={shown === s.id ? "on" : ""} disabled={!ok} onClick={() => setStyle(s.id)} aria-pressed={shown === s.id}
+                  title={ok ? s.hint : s.id === "receipt" ? "Log something this week first" : s.id === "top4" ? "Pick favourites in Settings or rate some anime" : "Add anime to your watchlist first"}>
+                  <span className="th">
+                    {thumbs[s.id] && canDraw(s.id, data) ? <img src={thumbs[s.id]} alt="" /> : <span className="ph">{ok ? <Icon name="plus" size={18} /> : <Icon name="lock" size={16} />}</span>}
+                  </span>
+                  <b>{s.name}</b>
+                </button>
+              );
+            })}
           </div>
+          <div className="stylehint mono">{STYLES.find((x) => x.id === shown)?.hint}</div>
 
           {shown === "now" && (
             <>
@@ -204,17 +241,15 @@ export default function StoryMaker({ anime, episodes, rating = 0, picks, picksTi
           )}
           {shown === "receipt" && <p className="mono" style={{ marginTop: 8 }}>Your diary from the last 7 days.</p>}
 
-          <div className="acts storyacts">
-            {isPhone && <button className="btn grad" onClick={() => share("Instagram")} disabled={busy || empty}><Icon name="share" /> Instagram</button>}
-            {isPhone && <button className="btn snap" onClick={() => share("Snapchat")} disabled={busy || empty}><Icon name="share" /> Snapchat</button>}
-            <button className={`btn ${isPhone ? "" : "go"}`} onClick={save} disabled={busy || empty}><Icon name="download" /> Save image</button>
-          </div>
-          <div className="howto">
-            {isPhone ? (
-              <>Tap <b>Instagram</b> or <b>Snapchat</b>, pick the app in the list, then add it to your story.</>
-            ) : (
-              <>Save the image, send it to your phone, then add it to your Instagram or Snapchat story from your photos.</>
-            )}
+          <div className="storybar">
+            <div className="acts storyacts">
+              {isPhone && <button className="btn grad" onClick={() => share("Instagram")} disabled={busy || empty}><Icon name="share" /> Instagram</button>}
+              {isPhone && <button className="btn snap" onClick={() => share("Snapchat")} disabled={busy || empty}><Icon name="share" /> Snapchat</button>}
+              <button className={`btn ${isPhone ? "" : "go"}`} onClick={save} disabled={busy || empty}><Icon name="download" /> Save image</button>
+            </div>
+            <div className="howto">
+              {isPhone ? <>Pick the app in the share list, then add it to your story.</> : <>Save it, send it to your phone, then post it from your photos.</>}
+            </div>
           </div>
           {!user && <p className="mono" style={{ marginTop: 10 }}>Sign in to unlock My top 4, Polaroid picks and Weekly receipt.</p>}
         </div>

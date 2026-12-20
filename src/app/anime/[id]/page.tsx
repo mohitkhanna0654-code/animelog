@@ -9,6 +9,7 @@ import Poster from "@/components/Poster";
 import Trailer from "@/components/Trailer";
 import ActionPanel from "@/components/ActionPanel";
 import CommunityRatings from "@/components/CommunityRatings";
+import Synopsis from "@/components/Synopsis";
 import RecentReviews from "@/components/RecentReviews";
 import { pageColors } from "@/lib/color";
 import EpisodeHeat from "@/components/EpisodeHeat";
@@ -94,7 +95,7 @@ export default async function AnimePage({ params }: Props) {
             <div className="tags">
               {a.genres.map((g) => <Link key={g} href={`/browse?genre=${encodeURIComponent(g)}`}>{g}</Link>)}
             </div>
-            {a.description && <p className="syn-full">{a.description}</p>}
+            {a.description && <Synopsis text={a.description} />}
             <EpisodeHeat animeId={a.id} episodes={a.episodes} />
             {a.trailer && (
               <div id="trailer">

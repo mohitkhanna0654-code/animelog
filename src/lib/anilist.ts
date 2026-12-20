@@ -193,7 +193,15 @@ export function cleanDescription(s: string) {
     .replace(/\[Written by[^\]]*\]/gi, "")
     .replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&amp;/g, "&")
     .replace(/\n{3,}/g, "\n\n")
-    .trim();
+    .trim()
+    // Drop the editors' notes at the end ("*This includes the following episodes…", "Note: …") and their lists.
+    .split(/\n\s*\n/)
+    .reduce<{ out: string[]; cut: boolean }>((a, para) => {
+      if (a.out.length && /^\s*(\*|notes?\s*:|\(notes?)/i.test(para)) a.cut = true;
+      if (!a.cut) a.out.push(para.trim());
+      return a;
+    }, { out: [], cut: false })
+    .out.join("\n\n");
 }
 
 export function currentSeason(d = new Date()): { season: Season; year: number } {
