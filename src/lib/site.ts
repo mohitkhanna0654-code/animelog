@@ -1,6 +1,6 @@
 /* One place for the site's public address and contact details. Set these in Vercel → Settings → Environment Variables. */
-const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || (vercel ? `https://${vercel}` : "https://animelog-xi.vercel.app")).replace(/\/$/, "");
+// The official address. Previews and the old vercel.app address all point Google here.
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://animelog.in").replace(/\/$/, "");
 export const SITE_NAME = "Animelog";
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "";
 // Buy Me a Coffee (or Ko-fi) page. The "Support" links stay hidden until this is set.

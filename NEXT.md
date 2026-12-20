@@ -1,6 +1,6 @@
 # Where we left off
 
-**Live site:** https://animelog-xi.vercel.app. Vercel redeploys on every push to `main`.
+**Live site:** https://animelog.in. Vercel redeploys on every push to `main`.
 
 ## Done
 - Next.js app with AniList posters, trailers, browse, anime pages and the Instagram story maker (6 styles).
