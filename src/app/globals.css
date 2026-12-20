@@ -365,7 +365,7 @@ a.pc:hover .vf { opacity: 1 }
   .anime-head .info { padding-top: 0 }
   .welcome > div { padding: 20px 6px; font-size: 26px }
   .story { grid-template-columns: 1fr }
-  .story .pv { width: min(300px, 80vw); margin: 0 auto }
+  .story .pv { position: relative; width: min(300px, 80vw); margin: 0 auto }
   .filters { grid-template-columns: 1fr 1fr }
   .rv { grid-template-columns: 40px 1fr }
   .stats { gap: 16px }
