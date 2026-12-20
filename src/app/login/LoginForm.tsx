@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { safeNext } from "@/lib/safe";
 import { supabase } from "@/lib/supabase/client";
+import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 
 const G = (
   <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
@@ -19,8 +20,9 @@ const A = (
   </svg>
 );
 
-// Apple sign-in needs a paid Apple developer account, so it only shows once it's switched on.
-const APPLE = process.env.NEXT_PUBLIC_APPLE_LOGIN === "1";
+// Google and Apple buttons only show once that sign-in is switched on in Supabase,
+// so nobody lands on an "Unsupported provider" error page.
+type Providers = { google: boolean; apple: boolean };
 
 type Mode = "signin" | "signup" | "forgot" | "magic";
 
@@ -47,6 +49,19 @@ export default function LoginForm({ start = "signin" }: { start?: Mode }) {
   const [sent, setSent] = useState("");
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState(sp.get("error") ? "That link didn't work or has expired. Please try again." : "");
+
+  const [prov, setProv] = useState<Providers>({ google: false, apple: false });
+  useEffect(() => {
+    if (!sb) return;
+    let live = true;
+    fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => live && d?.external && setProv({ google: !!d.external.google, apple: !!d.external.apple }))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [sb]);
 
   const back = (to = next) => `${window.location.origin}/auth/callback?next=${encodeURIComponent(to)}`;
   const go = (m: Mode) => { setMode(m); setMsg(""); setSent(""); };
@@ -118,11 +133,11 @@ export default function LoginForm({ start = "signin" }: { start?: Mode }) {
           </>
         ) : (
           <>
-            {(mode === "signin" || mode === "signup") && (
+            {(mode === "signin" || mode === "signup") && (prov.google || prov.apple) && (
               <>
                 <div className="oauth">
-                  <button className="btn g" onClick={() => oauth("google")} disabled={!!busy}>{G} Continue with Google</button>
-                  {APPLE && <button className="btn a" onClick={() => oauth("apple")} disabled={!!busy}>{A} Continue with Apple</button>}
+                  {prov.google && <button className="btn g" onClick={() => oauth("google")} disabled={!!busy}>{G} Continue with Google</button>}
+                  {prov.apple && <button className="btn a" onClick={() => oauth("apple")} disabled={!!busy}>{A} Continue with Apple</button>}
                 </div>
                 <div className="or mono">or with email</div>
               </>
