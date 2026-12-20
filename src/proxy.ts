@@ -5,7 +5,8 @@ import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 /* Runs before every request:
    1. Rate-limits the API routes (per IP).
    2. Sets a strict Content-Security-Policy with a fresh nonce, so only our own scripts can run.
-   3. Keeps the Supabase login session fresh. */
+   3. Keeps the Supabase login session fresh.
+   4. Sends the old vercel.app address to animelog.in. */
 
 const isDev = process.env.NODE_ENV === "development";
 const SUPA = SUPABASE_URL;
@@ -64,7 +65,14 @@ function csp(nonce: string) {
   ].join("; ");
 }
 
+// The old Vercel address forwards to the official one, keeping the path and query (login links included).
+const OLD_HOSTS = new Set(["animelog-xi.vercel.app"]);
+
 export async function proxy(request: NextRequest) {
+  if (OLD_HOSTS.has(request.headers.get("host") || "")) {
+    const to = new URL(request.nextUrl.pathname + request.nextUrl.search, "https://animelog.in");
+    return NextResponse.redirect(to, 308);
+  }
   const rl = limited(request);
   if (rl.blocked)
     return new NextResponse("Too many requests. Slow down a little.", {

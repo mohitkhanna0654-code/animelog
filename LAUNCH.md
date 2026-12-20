@@ -10,8 +10,8 @@ Do them in order; each takes a few minutes.
 2. Vercel → **Deployments** → ⋯ on the latest one → **Redeploy**. The build creates all the tables by itself
    (you'll see "[migrate] database schema is up to date" in the build log).
 3. In Vercel's Storage tab, open the database in Supabase, then **Authentication → URL Configuration**:
-   - Site URL: `https://animelog-xi.vercel.app`
-   - Redirect URLs: add `https://animelog-xi.vercel.app/**`
+   - Site URL: `https://animelog.in`
+   - Redirect URLs: add `https://animelog.in/**`
    Without this, confirmation emails send people to the wrong address.
 4. **Emails (before going public):** Supabase's built-in email only sends a few emails an hour.
    Add your own sender under **Authentication → Emails → SMTP Settings** (Resend has a free plan).
@@ -25,10 +25,10 @@ Do them in order; each takes a few minutes.
 
 ## 3. Contact email
 Vercel → **Settings → Environment Variables** → add `NEXT_PUBLIC_CONTACT_EMAIL` (shown publicly on the Contact page)
-and `NEXT_PUBLIC_SITE_URL` = `https://animelog-xi.vercel.app`, then Redeploy. Sign up on the live site to check the email arrives.
+and `NEXT_PUBLIC_SITE_URL` = `https://animelog.in`, then Redeploy. Sign up on the live site to check the email arrives.
 
 ## 4. Get on Google
-1. search.google.com/search-console → **Add property → URL prefix** → `https://animelog-xi.vercel.app`.
+1. search.google.com/search-console → **Add property → Domain** → `animelog.in`.
 2. Choose **HTML tag**. Copy only the code inside `content="…"`.
 3. Vercel → add env var `GOOGLE_SITE_VERIFICATION` = that code → Redeploy → back in Search Console press **Verify**.
 4. **Sitemaps** → enter `sitemap.xml` → Submit. It lists the main pages plus ~400 popular anime pages.
