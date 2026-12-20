@@ -254,6 +254,8 @@ a.pc:hover .vf { opacity: 1 }
 .rv .foot { display: flex; gap: 14px; align-items: center; margin-top: 10px }
 .rv .foot button { background: none; border: 0; padding: 0; cursor: pointer; font: 600 12px var(--fm); letter-spacing: .1em; color: var(--ink); text-transform: uppercase }
 .rv .foot button.on { color: var(--ac2) }
+.rv .foot button.del { margin-left: auto; color: var(--ink) }
+.rv .foot button.del:hover { color: #ff6b6b }
 .cm { margin: 10px 0 0 0; padding-left: 14px; border-left: 2px solid var(--s3); display: grid; gap: 8px; font-size: 14px }
 .cm form { display: flex; gap: 8px }
 

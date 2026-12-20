@@ -21,6 +21,7 @@ export default function ReviewCard({ log, showPoster = true, seen }: { log: Log;
   const [showCm, setShowCm] = useState(false);
   const [cms, setCms] = useState<Comment[] | null>(null);
   const [body, setBody] = useState("");
+  const [gone, setGone] = useState(false);
   const p = log.profiles;
   const name = p?.name || p?.handle || "Someone";
   const liked = !!user && likes.includes(user.id);
@@ -59,6 +60,16 @@ export default function ReviewCard({ log, showPoster = true, seen }: { log: Log;
     loadCms();
   };
 
+  // Your own review can be deleted right where you see it, not only from the diary.
+  const remove = async () => {
+    if (!sb || !own || !confirm("Delete this review? This can't be undone.")) return;
+    const { error } = await sb.from("logs").delete().eq("id", log.id);
+    if (error) return toast("Couldn't delete it");
+    setGone(true);
+    toast("Review deleted");
+  };
+
+  if (gone) return null;
   return (
     <article className={`rv ${showPoster ? "" : "np"}`}>
       {showPoster && (
@@ -103,6 +114,7 @@ export default function ReviewCard({ log, showPoster = true, seen }: { log: Log;
           >
             Comments{cms ? ` · ${cms.length}` : ""}
           </button>
+          {own && <button className="del" onClick={remove} aria-label={`Delete your review of ${log.title}`}>Delete</button>}
         </div>
         {showCm && (
           <div className="cm">
